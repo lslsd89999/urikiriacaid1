@@ -336,7 +336,7 @@ export class Arena {
     // 입력 보내기
     if (this.input) {
       const i = this.input.read();
-      const key = i.x + ',' + i.y;
+      const key = i.x + ',' + i.y + ',' + i.t;
       if (i.a) this.api.input(i, false);
       else if (key !== this.lastIn || now - this.lastSend > 150) { this.api.input(i, true); }
       if (i.a || key !== this.lastIn || now - this.lastSend > 150) { this.lastIn = key; this.lastSend = now; }

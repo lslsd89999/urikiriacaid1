@@ -75,10 +75,11 @@ export class MoveInput {
   // 현재 방향 (-1~1) 과 액션 1회성 입력
   read() {
     let x = this.kx || 0, y = this.ky || 0;
-    if (this.joy && (this.joy.x || this.joy.y)) { x = this.joy.x; y = this.joy.y; }
+    let t = 0;
+    if (this.joy && (this.joy.x || this.joy.y)) { x = this.joy.x; y = this.joy.y; t = 1; }
     const a = this.actionQueued;
     this.actionQueued = false;
-    return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a };
+    return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a, t };
   }
 
   destroy() {

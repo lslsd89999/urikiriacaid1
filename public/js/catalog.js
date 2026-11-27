@@ -14,6 +14,11 @@ const ICONS = {
   draw: `<svg viewBox="0 0 64 64"><path d="M6 46q8-14 16-4t14-4 10 6" ${S} fill="none"/><path d="M40 8l14 14-24 24-16 2 2-16z" fill="#fff" ${S}/><path d="M36 12l14 14" ${S}/><path d="M16 32l14 14" ${S}/></svg>`,
   liar: `<svg viewBox="0 0 64 64"><path d="M8 20q24-12 48 0q0 22-24 30Q8 42 8 20z" fill="#fff" ${S}/><path d="M17 26q4-4 9 0M38 26q4-4 9 0" ${S} fill="none"/><path d="M24 38q8 5 16 0" ${S} fill="none"/><path d="M50 50l8 8" ${S}/><circle cx="46" cy="46" r="6" fill="#FF5A3C" ${S}/></svg>`,
   omok: `<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="4" fill="#F2C46B" ${S}/><path d="M6 19h52M6 32h52M6 45h52M19 6v52M32 6v52M45 6v52" stroke="#1A1633" stroke-width="1.6"/><g ${S}><circle cx="19" cy="45" r="5.5" fill="#1A1633"/><circle cx="32" cy="32" r="5.5" fill="#1A1633"/><circle cx="45" cy="19" r="5.5" fill="#1A1633"/><circle cx="19" cy="19" r="5.5" fill="#fff"/><circle cx="45" cy="45" r="5.5" fill="#fff"/></g></svg>`,
+  fencing: `<svg viewBox="0 0 64 64"><path d="M8 56L50 14M56 56L14 14" stroke="#1A1633" stroke-width="7" stroke-linecap="round"/><path d="M8 56L50 14M56 56L14 14" stroke="#E8ECF4" stroke-width="3" stroke-linecap="round"/><g ${S}><circle cx="17" cy="47" r="6" fill="#C9C6D6"/><circle cx="47" cy="47" r="6" fill="#C9C6D6"/></g><path d="M50 14l6-6M14 14l-6-6" ${S}/></svg>`,
+  f1: `<svg viewBox="0 0 64 64"><g ${S}><rect x="8" y="14" width="10" height="8" rx="2" fill="#1A1633"/><rect x="8" y="42" width="10" height="8" rx="2" fill="#1A1633"/><rect x="40" y="16" width="10" height="7" rx="2" fill="#1A1633"/><rect x="40" y="41" width="10" height="7" rx="2" fill="#1A1633"/><path d="M58 32L46 27 28 25 12 26v12l16 1 18-2z" fill="#FF5A3C"/><rect x="4" y="20" width="6" height="24" fill="#1A1633"/><rect x="54" y="22" width="5" height="20" fill="#1A1633"/><circle cx="30" cy="32" r="5" fill="#fff"/></g></svg>`,
+  mugunghwa: `<svg viewBox="0 0 64 64"><g ${S}><path d="M32 40v20" fill="none"/><ellipse cx="32" cy="12" rx="10" ry="9" fill="#FF6FB5"/><ellipse cx="47" cy="23" rx="10" ry="9" fill="#FF6FB5"/><ellipse cx="41" cy="40" rx="10" ry="9" fill="#FF6FB5"/><ellipse cx="23" cy="40" rx="10" ry="9" fill="#FF6FB5"/><ellipse cx="17" cy="23" rx="10" ry="9" fill="#FF6FB5"/><circle cx="32" cy="27" r="9" fill="#fff"/></g><circle cx="29" cy="26" r="2" fill="#1A1633"/><circle cx="35" cy="26" r="2" fill="#1A1633"/></svg>`,
+  soccer: `<svg viewBox="0 0 64 64"><path d="M4 10h18v44H4" fill="#fff" ${S}/><path d="M4 18h18M4 26h18M4 34h18M4 42h18M12 10v44" stroke="#1A1633" stroke-width="1.5"/><circle cx="42" cy="34" r="16" fill="#fff" ${S}/><path d="M42 26l7 5-3 8h-8l-3-8z" fill="#1A1633"/></svg>`,
+  ox: `<svg viewBox="0 0 64 64"><circle cx="18" cy="32" r="12" fill="none" stroke="#1A1633" stroke-width="10"/><circle cx="18" cy="32" r="12" fill="none" stroke="#4FB3FF" stroke-width="5"/><path d="M38 20l20 24M58 20L38 44" stroke="#1A1633" stroke-width="10" stroke-linecap="round"/><path d="M38 20l20 24M58 20L38 44" stroke="#FF5A3C" stroke-width="5" stroke-linecap="round"/></svg>`,
 };
 
 export const GAMES = [
@@ -77,6 +82,31 @@ export const GAMES = [
     short: '돌 다섯 개를 먼저 한 줄로 놓으면 승리.',
     rules: ['두 사람이 번갈아 바둑판에 돌을 놓아요. 흑이 먼저 둬요.', '가로, 세로, 대각선 중 하나로 다섯 개를 먼저 이으면 승리!', '한 수에 30초가 지나면 차례가 넘어가요.', '3명 이상이면 이긴 사람은 남고, 다음 사람이 도전해요. 나머지는 구경해요.'],
   },
+  {
+    id: 'mugunghwa', name: '무궁화 꽃이 피었습니다', color: '#D9A6FF', min: 1, max: 10, time: '최대 2분', ctrl: 'move',
+    short: '술래 꽃이 돌아보면 멈춰요. 먼저 도착하면 승리!',
+    rules: ['오른쪽 끝의 술래 꽃이 "무궁화 꽃이 피었습니다"를 외치는 동안 앞으로 달려요.', '꽃이 돌아보며 "멈춰!"가 뜨면 바로 멈춰야 해요. 움직이다 걸리면 출발선으로 돌아가요.', '외치는 속도가 매번 달라요. 빨리 외치거나 중간에 멈칫할 때를 조심!', '분홍색 도착 구역에 먼저 들어간 순서대로 순위가 정해져요.'],
+  },
+  {
+    id: 'soccer', name: '미니 축구', color: '#5DBB63', min: 2, max: 10, time: '2분', ctrl: 'move',
+    short: '두 팀으로 나눠서 공을 상대 골대에 넣어요.',
+    rules: ['들어온 순서대로 빨강팀과 파랑팀으로 나뉘어요. 몸 둘레 색이 우리 팀 색이에요.', '공에 부딪히면 공이 굴러가요. 슛 버튼(스페이스)을 누르면서 부딪히면 세게 차요.', '빨강팀은 오른쪽, 파랑팀은 왼쪽 골대에 넣어야 해요.', '2분 뒤 골을 더 많이 넣은 팀이 승리!'],
+  },
+  {
+    id: 'ox', name: 'OX 퀴즈', color: '#FF9E7A', min: 1, max: 12, time: '10문제', ctrl: 'move',
+    short: '문제를 보고 O나 X 쪽으로 뛰어가요.',
+    rules: ['위에 문제가 나오면 9초 안에 맞다고 생각하면 왼쪽 O, 아니면 오른쪽 X로 가요.', '가운데 줄 위에 서 있으면 답을 안 한 거예요.', '밀기 버튼(스페이스)으로 다른 사람을 반대편으로 밀어낼 수도 있어요!', '10문제 중 가장 많이 맞힌 사람이 승리. 정답이 나올 때 짧은 해설도 보여 줘요.'],
+  },
+  {
+    id: 'fencing', name: '미니 펜싱', color: '#7FD8FF', min: 2, max: 8, time: '5점 먼저', ctrl: 'fence',
+    short: '찌르고 막는 1:1 칼싸움. 5점을 먼저 따면 승리.',
+    rules: ['찌르기 버튼으로 앞으로 쭉 뻗으며 찔러요. 칼끝이 상대 몸에 닿으면 1점!', '상대가 찌르는 순간 막기를 누르면 막아내고, 상대는 잠깐 휘청거려요. 너무 일찍 막으면 소용없어요.', '경기장 끝 빨간 구역 밖으로 밀려나면 상대가 1점을 얻어요.', '3명 이상이면 이긴 사람이 남고 다음 사람이 도전해요.'],
+  },
+  {
+    id: 'f1', name: '미니 F1', color: '#C6F05A', min: 1, max: 8, time: '5바퀴', ctrl: 'drive',
+    short: '서킷을 5바퀴 먼저 도는 자동차 경주.',
+    rules: ['체크무늬 출발선에서 출발해서 트랙을 5바퀴 돌면 골인이에요.', '잔디로 나가면 속도가 확 줄어요. 코너에서는 속도를 줄여요.', '부스터를 쓰면 잠깐 아주 빨라져요. 5초마다 한 번 쓸 수 있어요.', '1등이 골인하면 나머지는 25초 안에 들어와야 해요.'],
+  },
 ];
 
 export const CTRL_TEXT = {
@@ -86,6 +116,8 @@ export const CTRL_TEXT = {
   draw: '그리는 사람은 손가락이나 마우스로 그리고, 나머지는 채팅으로 정답을 입력해요.',
   chat: '채팅으로 힌트를 쓰고, 버튼으로 투표해요.',
   tap: '바둑판의 원하는 칸을 눌러 돌을 놓아요.',
+  fence: '←→로 앞뒤 이동, 스페이스로 찌르기, ↑로 막기. 폰은 조이스틱 좌우로 이동, 위로 올리면 막기, 찌르기 버튼.',
+  drive: '↑ 가속, ↓ 브레이크, ←→ 핸들, 스페이스 부스터. 폰은 조이스틱으로 가고 싶은 방향을 가리키면 그쪽으로 달려요.',
 };
 
 export function icon(id) { return ICONS[id] || ''; }

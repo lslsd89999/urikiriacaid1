@@ -88,7 +88,7 @@ function needName() {
 }
 
 function route() {
-  const m = location.hash.match(/^#\/g\/([a-z]+)(?:\/(\d+))?/);
+  const m = location.hash.match(/^#\/g\/([a-z0-9]+)(?:\/(\d+))?/);
   const g = m && gameById(m[1]);
   if (!g) { showHome(); return; }
   if (needName()) {

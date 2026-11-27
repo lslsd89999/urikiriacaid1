@@ -1,0 +1,98 @@
+// 게임 목록: 이름, 설명, 인원, 색, 아이콘
+const S = 'stroke="#1A1633" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"';
+
+const ICONS = {
+  tag: `<svg viewBox="0 0 64 64"><path d="M6 40h9M4 47h11M8 33h7" ${S} fill="none"/><circle cx="25" cy="40" r="10" fill="#fff" ${S}/><circle cx="46" cy="30" r="13" fill="#FFC21A" ${S}/><path d="M41 27v1M51 27v1" ${S}/><path d="M42 35q4 3 8 0" ${S} fill="none"/><path d="M23 38v1M28 38v1" ${S}/><path d="M34 18l-4-6M40 14l-1-6M46 15l2-6" ${S}/></svg>`,
+  bomb: `<svg viewBox="0 0 64 64"><circle cx="28" cy="38" r="17" fill="#1A1633" ${S}/><rect x="31" y="15" width="10" height="8" rx="2" transform="rotate(35 36 19)" fill="#fff" ${S}/><path d="M40 14q6-8 12-4" ${S} fill="none"/><path d="M54 4l1 5M60 9l-5 1M58 15l-4-3M51 2l1 5" stroke="#FFC21A" stroke-width="3.5" stroke-linecap="round"/><path d="M20 32q2-6 8-7" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>`,
+  paint: `<svg viewBox="0 0 64 64"><g ${S}><rect x="6" y="20" width="12" height="12" fill="#fff"/><rect x="18" y="20" width="12" height="12" fill="#2ED3B7"/><rect x="30" y="20" width="12" height="12" fill="#2ED3B7"/><rect x="6" y="32" width="12" height="12" fill="#FF6FB5"/><rect x="18" y="32" width="12" height="12" fill="#2ED3B7"/><rect x="30" y="32" width="12" height="12" fill="#fff"/><rect x="6" y="44" width="12" height="12" fill="#FF6FB5"/><rect x="18" y="44" width="12" height="12" fill="#FF6FB5"/><rect x="30" y="44" width="12" height="12" fill="#fff"/></g><path d="M44 8h14v10H44z" fill="#2ED3B7" ${S}/><path d="M51 18v8l-6 4v8" ${S} fill="none"/></svg>`,
+  sumo: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="42" rx="28" ry="16" fill="#fff" ${S}/><ellipse cx="32" cy="42" rx="20" ry="10" fill="none" stroke="#1A1633" stroke-width="2" stroke-dasharray="4 4"/><circle cx="22" cy="32" r="10" fill="#FF5A3C" ${S}/><circle cx="42" cy="30" r="10" fill="#4FB3FF" ${S}/><path d="M31 18l1 6M36 16l-1 6" ${S}/></svg>`,
+  tron: `<svg viewBox="0 0 64 64"><path d="M6 54V30h16V12h20" stroke="#1A1633" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M6 54V30h16V12h20" stroke="#FFC21A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M58 8v26H40v20" stroke="#1A1633" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M58 8v26H40v20" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`,
+  dodge: `<svg viewBox="0 0 64 64"><ellipse cx="22" cy="54" rx="13" ry="5" fill="none" stroke="#1A1633" stroke-width="3" stroke-dasharray="4 3"/><path d="M50 6L30 30" stroke="#fff" stroke-width="10" stroke-linecap="round"/><circle cx="27" cy="34" r="11" fill="#FF8A1F" ${S}/><circle cx="24" cy="31" r="2.5" fill="#1A1633"/><circle cx="31" cy="37" r="2" fill="#1A1633"/><circle cx="52" cy="48" r="7" fill="#fff" ${S}/></svg>`,
+  coin: `<svg viewBox="0 0 64 64"><g ${S}><ellipse cx="26" cy="50" rx="16" ry="6" fill="#FFC21A"/><path d="M10 50v-6M42 50v-6" fill="none"/><ellipse cx="26" cy="44" rx="16" ry="6" fill="#FFC21A"/><ellipse cx="26" cy="37" rx="16" ry="6" fill="#FFC21A"/><circle cx="46" cy="20" r="13" fill="#FFE27A"/></g><path d="M46 13v14M42 17h6a3 3 0 010 6h-4" stroke="#1A1633" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`,
+  nunchi: `<svg viewBox="0 0 64 64"><path d="M6 10h28v20H18l-6 6v-6H6z" fill="#fff" ${S}/><path d="M28 26h30v20h-6v7l-7-7H28z" fill="#FFC21A" ${S}/><text x="20" y="25" font-family="Black Han Sans, sans-serif" font-size="15" text-anchor="middle" fill="#1A1633">3</text><text x="43" y="42" font-family="Black Han Sans, sans-serif" font-size="15" text-anchor="middle" fill="#1A1633">3</text></svg>`,
+  reaction: `<svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="22" fill="#fff" ${S}/><path d="M27 8h10M32 8v6M50 16l4-4" ${S}/><path d="M35 20l-9 18h8l-3 14 11-20h-8z" fill="#8EDB3B" ${S}/></svg>`,
+  draw: `<svg viewBox="0 0 64 64"><path d="M6 46q8-14 16-4t14-4 10 6" ${S} fill="none"/><path d="M40 8l14 14-24 24-16 2 2-16z" fill="#fff" ${S}/><path d="M36 12l14 14" ${S}/><path d="M16 32l14 14" ${S}/></svg>`,
+  liar: `<svg viewBox="0 0 64 64"><path d="M8 20q24-12 48 0q0 22-24 30Q8 42 8 20z" fill="#fff" ${S}/><path d="M17 26q4-4 9 0M38 26q4-4 9 0" ${S} fill="none"/><path d="M24 38q8 5 16 0" ${S} fill="none"/><path d="M50 50l8 8" ${S}/><circle cx="46" cy="46" r="6" fill="#FF5A3C" ${S}/></svg>`,
+  omok: `<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="4" fill="#F2C46B" ${S}/><path d="M6 19h52M6 32h52M6 45h52M19 6v52M32 6v52M45 6v52" stroke="#1A1633" stroke-width="1.6"/><g ${S}><circle cx="19" cy="45" r="5.5" fill="#1A1633"/><circle cx="32" cy="32" r="5.5" fill="#1A1633"/><circle cx="45" cy="19" r="5.5" fill="#1A1633"/><circle cx="19" cy="19" r="5.5" fill="#fff"/><circle cx="45" cy="45" r="5.5" fill="#fff"/></g></svg>`,
+};
+
+export const GAMES = [
+  {
+    id: 'tag', name: '술래잡기', color: '#FF5A3C', min: 2, max: 8, time: '90초', ctrl: 'move',
+    short: '술래에게 닿으면 내가 술래가 돼요.',
+    rules: ['처음 술래는 무작위로 정해져요. 술래는 머리에 빨간 띠를 둘러요.', '술래가 다른 사람에게 닿으면 그 사람이 새 술래가 돼요. 방금 잡힌 사람은 2초 동안 못 움직여요.', '90초 동안 술래였던 시간이 가장 짧은 사람이 1등이에요.', '대시로 순간 가속할 수 있어요. 3초마다 한 번 쓸 수 있어요.'],
+  },
+  {
+    id: 'bomb', name: '폭탄 돌리기', color: '#FFC21A', min: 2, max: 8, time: '라운드당 약 20초', ctrl: 'move',
+    short: '터지기 전에 다른 사람에게 폭탄을 넘겨요.',
+    rules: ['폭탄을 든 사람이 다른 사람에게 닿으면 폭탄이 넘어가요.', '폭탄은 언제 터질지 몰라요. 불꽃이 빨라지면 곧 터진다는 뜻이에요.', '터질 때 폭탄을 들고 있던 사람은 탈락해요. 마지막까지 남은 사람이 승리!', '폭탄을 든 사람은 조금 더 빨라요.'],
+  },
+  {
+    id: 'paint', name: '땅따먹기', color: '#2ED3B7', min: 2, max: 8, time: '60초', ctrl: 'move',
+    short: '돌아다니며 바닥을 내 색으로 칠해요.',
+    rules: ['내가 지나간 칸이 내 색으로 칠해져요. 남의 칸도 덮어 칠할 수 있어요.', '가끔 나오는 페인트 통을 먹으면 주변이 한 번에 칠해져요.', '60초가 끝났을 때 가장 많은 칸을 가진 사람이 승리!'],
+  },
+  {
+    id: 'sumo', name: '밀어내기 씨름', color: '#4FB3FF', min: 2, max: 8, time: '최대 90초', ctrl: 'move',
+    short: '부딪혀서 상대를 경기장 밖으로 밀어내요.',
+    rules: ['둥근 경기장 위에서 서로 부딪혀 밀어내요. 대시로 박으면 훨씬 세게 밀려요.', '경기장 밖으로 떨어지면 목숨이 하나 줄어요. 목숨은 3개예요.', '시간이 지날수록 경기장이 작아져요. 마지막까지 남은 사람이 승리!'],
+  },
+  {
+    id: 'tron', name: '꼬리 피하기', color: '#9A6BFF', min: 2, max: 8, time: '3라운드', ctrl: 'turn',
+    short: '지나간 자리가 벽이 돼요. 끝까지 살아남아요.',
+    rules: ['모두 계속 앞으로 달리고, 지나간 자리에 내 색 꼬리가 남아요.', '벽이나 누구의 꼬리든 부딪히면 그 라운드에서 탈락해요.', '오래 살아남을수록 점수를 많이 받아요. 3라운드 합계로 순위를 정해요.', '방향키나 화면 조이스틱으로 방향을 바꿔요. 대시는 잠깐 2배 속도예요.'],
+  },
+  {
+    id: 'dodge', name: '운석 피하기', color: '#FF8A1F', min: 1, max: 8, time: '살아남는 만큼', ctrl: 'move',
+    short: '떨어지는 운석을 마지막까지 피해요.',
+    rules: ['바닥에 빨간 원이 보이면 곧 그 자리에 운석이 떨어져요.', '운석에 맞으면 탈락! 시간이 지날수록 운석이 많아지고 빨라져요.', '마지막까지 버틴 사람이 승리. 혼자서도 기록 도전을 할 수 있어요.'],
+  },
+  {
+    id: 'coin', name: '코인 쟁탈전', color: '#8EDB3B', min: 2, max: 8, time: '60초', ctrl: 'move',
+    short: '코인을 모으고, 부딪혀서 남의 코인을 떨어뜨려요.',
+    rules: ['맵에 나오는 코인을 먹으면 1점, 큰 별 코인은 5점이에요.', '대시로 다른 사람을 들이받으면 그 사람의 코인 일부가 바닥에 쏟아져요.', '60초 뒤 코인이 가장 많은 사람이 승리!'],
+  },
+  {
+    id: 'nunchi', name: '눈치게임', color: '#FF6FB5', min: 3, max: 10, time: '5라운드', ctrl: 'button',
+    short: '1부터 차례로 외치되, 남과 겹치면 탈락!',
+    rules: ['모두 함께 1부터 숫자를 하나씩 외쳐요. 버튼을 누르면 다음 숫자를 외친 거예요.', '두 사람 이상이 거의 동시에(0.5초 안에) 누르면 겹쳐서 모두 벌점!', '끝까지 안 누르고 마지막에 남은 사람도 벌점이에요. 20초 안에 안 누른 사람도 벌점!', '5라운드 동안 벌점이 가장 적은 사람이 승리!'],
+  },
+  {
+    id: 'reaction', name: '반응속도 대결', color: '#12A39A', min: 1, max: 10, time: '5라운드', ctrl: 'button',
+    short: '화면이 초록색이 되는 순간 누구보다 빨리 눌러요.',
+    rules: ['화면이 빨간색일 때 기다려요. 초록색으로 바뀌는 순간 화면을 눌러요.', '노란색은 함정이에요! 초록색이 아닐 때 누르면 그 라운드는 0점.', '빠른 순서대로 점수를 받고, 5라운드 합계로 순위를 정해요.'],
+  },
+  {
+    id: 'draw', name: '그림 맞히기', color: '#E23D6D', min: 2, max: 8, time: '한 사람당 70초', ctrl: 'draw',
+    short: '한 명이 제시어를 그리고, 나머지가 맞혀요.',
+    rules: ['차례가 된 사람은 제시어 3개 중 하나를 골라 그림을 그려요. 글자를 쓰면 안 돼요!', '나머지는 채팅에 정답을 입력해요. 빨리 맞힐수록 점수가 높아요.', '누군가 맞힐 때마다 그린 사람도 점수를 받아요.', '시간이 지나면 글자 힌트가 하나씩 열려요.'],
+  },
+  {
+    id: 'liar', name: '라이어 게임', color: '#3FAE4A', min: 3, max: 8, time: '3라운드', ctrl: 'chat',
+    short: '제시어를 모르는 한 사람, 라이어를 찾아내요.',
+    rules: ['한 명만 빼고 모두 같은 제시어를 받아요. 제시어를 모르는 사람이 라이어예요.', '차례대로 제시어에 대한 힌트를 한 줄씩 말해요. 너무 쉬우면 라이어도 눈치채요!', '토론 후 라이어라고 생각하는 사람에게 투표해요.', '라이어가 지목되면 제시어를 맞힐 기회가 있어요. 맞히면 라이어 승리!'],
+  },
+  {
+    id: 'omok', name: '오목', color: '#F2C46B', min: 2, max: 8, time: '한 수 30초', ctrl: 'tap',
+    short: '돌 다섯 개를 먼저 한 줄로 놓으면 승리.',
+    rules: ['두 사람이 번갈아 바둑판에 돌을 놓아요. 흑이 먼저 둬요.', '가로, 세로, 대각선 중 하나로 다섯 개를 먼저 이으면 승리!', '한 수에 30초가 지나면 차례가 넘어가요.', '3명 이상이면 이긴 사람은 남고, 다음 사람이 도전해요. 나머지는 구경해요.'],
+  },
+];
+
+export const CTRL_TEXT = {
+  move: '방향키나 WASD로 이동, 스페이스로 대시. 폰은 화면의 조이스틱과 버튼을 써요.',
+  turn: '방향키나 WASD로 방향 전환, 스페이스로 대시. 폰은 화면의 조이스틱과 버튼을 써요.',
+  button: '화면의 큰 버튼을 누르거나 스페이스 키',
+  draw: '그리는 사람은 손가락이나 마우스로 그리고, 나머지는 채팅으로 정답을 입력해요.',
+  chat: '채팅으로 힌트를 쓰고, 버튼으로 투표해요.',
+  tap: '바둑판의 원하는 칸을 눌러 돌을 놓아요.',
+};
+
+export function icon(id) { return ICONS[id] || ''; }
+export function gameById(id) { return GAMES.find((g) => g.id === id); }
+
+// 참가자 색 (방장이 겹치지 않게 배정)
+export const PLAYER_COLORS = [
+  '#FF5A3C', '#FFC21A', '#2ED3B7', '#4FB3FF', '#9A6BFF', '#FF6FB5',
+  '#8EDB3B', '#FF8A1F', '#12A39A', '#E23D6D', '#3FAE4A', '#B5651D',
+];

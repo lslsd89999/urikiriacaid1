@@ -1,0 +1,15 @@
+{
+  // Cloudflare 무료 플랜으로 배포됩니다: npx wrangler deploy
+  "name": "uriggiri-arcade",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }]
+  },
+  // 무료 플랜은 SQLite 기반 Durable Object만 쓸 수 있어요
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }]
+}

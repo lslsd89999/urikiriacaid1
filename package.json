@@ -1,0 +1,14 @@
+{
+  "name": "uriggiri-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "친구들과 로그인 없이 바로 하는 WebRTC 파티게임 모음",
+  "scripts": {
+    "local": "node dev-server.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

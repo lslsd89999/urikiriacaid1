@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리끼리 오락실</title>
+<meta name="description" content="로그인 없이 친구들과 바로 하는 파티게임 모음. 술래잡기, 폭탄 돌리기, 땅따먹기, 그림 맞히기 등 12가지.">
+<meta name="theme-color" content="#2440CF">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg class="court" aria-hidden="true" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <g fill="none" stroke="#fff" stroke-width="6" opacity=".16">
+    <rect x="60" y="60" width="1480" height="880" rx="4"/>
+    <line x1="800" y1="60" x2="800" y2="940"/>
+    <circle cx="800" cy="500" r="150"/>
+    <circle cx="800" cy="500" r="24" fill="#fff"/>
+    <path d="M60 300h260v400H60M1540 300h-260v400h260"/>
+    <path d="M320 380a120 120 0 010 240M1280 380a120 120 0 000 240"/>
+  </g>
+</svg>
+
+<main id="home" class="screen">
+  <header class="masthead">
+    <div class="brand">
+      <h1 class="wordmark" aria-label="우리끼리 오락실"><span class="w1">우리끼리</span><span class="w2">오락실</span></h1>
+      <p class="tagline">가입도 로그인도 없어요. 이름만 적고 게임을 누르면, 같은 게임을 누른 친구들과 한 방에 모여요.</p>
+    </div>
+    <div class="nametag" aria-labelledby="nametag-title">
+      <div class="nametag-pin" aria-hidden="true"></div>
+      <div class="nametag-band" id="nametag-title">내 이름표</div>
+      <label class="sr" for="nick">이름</label>
+      <input id="nick" maxlength="12" placeholder="이름을 적어 주세요" autocomplete="nickname" enterkeyhint="done" spellcheck="false">
+      <p class="sw-label">내 색</p>
+      <div class="swatches" id="swatches"></div>
+      <p id="name-hint" class="name-hint" aria-live="polite"></p>
+    </div>
+  </header>
+
+  <ol class="steps">
+    <li><b>이름 적기</b><span>방에서 친구들에게 보이는 이름이에요.</span></li>
+    <li><b>게임 누르기</b><span>이미 열린 방이 있으면 그 방으로 들어가요.</span></li>
+    <li><b>친구 부르기</b><span>방 안의 초대 링크를 보내면 같은 방으로 와요.</span></li>
+  </ol>
+
+  <section class="games-wrap" aria-labelledby="games-title">
+    <h2 id="games-title" class="sec-title">무엇을 하고 놀까요?</h2>
+    <div id="games" class="games"></div>
+  </section>
+
+  <footer class="foot">
+    <p>친구와 직접 연결(WebRTC)해서 빠르게 주고받고, 직접 연결이 막힌 네트워크에서는 서버가 대신 전달해 줘요. 한 방이 꽉 차면 다음 방이 새로 열려요.</p>
+  </footer>
+</main>
+
+<section id="room" class="screen room" hidden></section>
+
+<dialog id="rules" class="rules">
+  <div class="rules-body"></div>
+  <div class="rules-actions">
+    <button class="btn-big go" type="button">이 게임 방에 들어가기</button>
+    <button class="btn-ghost dark close" type="button">닫기</button>
+  </div>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

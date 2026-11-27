@@ -1,6 +1,6 @@
 {
   // Cloudflare 무료 플랜으로 배포됩니다: npx wrangler deploy
-  "name": "uriggiri-arcade",
+  "name": "urikiriacaid1",
   "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
   "assets": {

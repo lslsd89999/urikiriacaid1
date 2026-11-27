@@ -44,7 +44,7 @@ Cloudflare Worker가 대신 전달(중계)합니다. **전부 무료 플랜으�
    npx wrangler deploy
    ```
 
-4. 끝나면 `https://uriggiri-arcade.<내계정>.workers.dev` 주소가 나옵니다. 이 주소를 친구에게 보내면 돼요.
+4. 끝나면 `https://urikiriacaid1.<내계정>.workers.dev` 주소가 나옵니다. 이 주소를 친구에게 보내면 돼요.
    (주소 앞부분을 바꾸려면 `wrangler.jsonc`의 `name`을 바꾸세요.)
 
 무료 플랜 한도: Durable Object 요청 하루 100,000회(매일 0시 UTC 초기화). 들어오는 WebSocket 메시지는

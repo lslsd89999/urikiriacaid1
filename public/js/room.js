@@ -25,6 +25,10 @@ const GAME_MODULES = {
   chairs: () => import('./games/chairs.js'),
   watergun: () => import('./games/watergun.js'),
   beans: () => import('./games/beans.js'),
+  minefield: () => import('./games/minefield.js'),
+  sniper: () => import('./games/sniper.js'),
+  discs: () => import('./games/discs.js'),
+  spider: () => import('./games/spider.js'),
 };
 
 const CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-label="방장"><path d="M3 18h18l-1.5-10-4.5 4-3-7-3 7-4.5-4z" fill="#FFC21A" stroke="#1A1633" stroke-width="2" stroke-linejoin="round"/></svg>';

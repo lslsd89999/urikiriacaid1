@@ -22,108 +22,132 @@ const ICONS = {
   chairs: `<svg viewBox="0 0 64 64"><g ${S}><rect x="8" y="30" width="20" height="16" rx="3" fill="#FFC21A"/><path d="M8 30V12M28 30V12M8 16h20M12 46v12M24 46v12" fill="none"/><rect x="36" y="30" width="20" height="16" rx="3" fill="#fff"/><path d="M36 30V12M56 30V12M36 16h20M40 46v12M52 46v12" fill="none"/></g><path d="M30 6l3 4M34 4v5" stroke="#FF6FB5" stroke-width="3" stroke-linecap="round"/></svg>`,
   watergun: `<svg viewBox="0 0 64 64"><g ${S}><rect x="10" y="26" width="40" height="10" rx="4" fill="#4FB3FF"/><rect x="2" y="28" width="9" height="6" rx="2" fill="#fff"/><rect x="26" y="14" width="22" height="12" rx="6" fill="#FFC21A"/><path d="M38 36h9l-3 18h-8z" fill="#4FB3FF"/></g><path d="M0 22q-2 4 0 6" stroke="#4FB3FF" stroke-width="3" fill="none"/><circle cx="4" cy="44" r="3" fill="#4FB3FF"/><circle cx="10" cy="50" r="2" fill="#4FB3FF"/></svg>`,
   beans: `<svg viewBox="0 0 64 64"><g ${S}><path d="M6 36h44q0 18-22 18T6 36z" fill="#fff"/><path d="M40 6h18v26H40z" fill="#8A5A3A"/></g><g fill="#8EDB3B" stroke="#1A1633" stroke-width="2.5"><ellipse cx="18" cy="34" rx="5" ry="4"/><ellipse cx="28" cy="32" rx="5" ry="4"/><ellipse cx="38" cy="34" rx="5" ry="4"/></g><circle cx="44" cy="18" r="2.5" fill="#FFC21A"/><path d="M52 14l4-2M52 20h5" stroke="#1A1633" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  minefield: `<svg viewBox="0 0 64 64"><g ${S}><path d="M4 58h56" fill="none"/><ellipse cx="22" cy="46" rx="14" ry="7" fill="#3A355A"/><circle cx="22" cy="42" r="4" fill="#FF5A3C"/><path d="M40 30a12 12 0 0118-10M44 34a7 7 0 0110-6" fill="none" stroke="#2ED3B7"/><circle cx="46" cy="40" r="5" fill="#fff"/></g></svg>`,
+  sniper: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="none" stroke="#1A1633" stroke-width="5"/><path d="M32 4v14M32 46v14M4 32h14M46 32h14" stroke="#1A1633" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="8" fill="#4FB3FF" ${S}/></svg>`,
+  discs: `<svg viewBox="0 0 64 64"><g ${S}><path d="M32 10l4 6 7-2 1 7 7 2-3 7 5 5-6 4 2 7-7 1-1 7-7-3-4 6-4-6-7 3-1-7-7-1 2-7-6-4 5-5-3-7 7-2 1-7 7 2z" fill="#C9C6D6"/><circle cx="32" cy="34" r="6" fill="#fff"/></g><path d="M52 8l8 -4M54 14l8 0" stroke="#FF5A3C" stroke-width="3" stroke-linecap="round"/></svg>`,
+  spider: `<svg viewBox="0 0 64 64"><g stroke="#1A1633" stroke-width="4" stroke-linecap="round" fill="none"><path d="M32 34L14 22 6 30M32 34L12 34 4 44M32 34L14 46 10 58M32 34L50 22 58 30M32 34L52 34 60 44M32 34L50 46 54 58"/></g><circle cx="32" cy="34" r="13" fill="#3A355A" ${S}/><circle cx="32" cy="34" r="7" fill="#8EDB3B"/></svg>`,
 };
 
 export const GAMES = [
   {
-    id: 'tag', name: '술래잡기', color: '#FF5A3C', min: 2, max: 8, time: '90초', ctrl: 'move',
+    id: 'tag', name: '술래잡기', genre: 'chase', color: '#FF5A3C', min: 2, max: 8, time: '90초', ctrl: 'move',
     short: '술래에게 닿으면 내가 술래가 돼요.',
     rules: ['처음 술래는 무작위로 정해져요. 술래는 머리에 빨간 띠를 둘러요.', '술래가 다른 사람에게 닿으면 그 사람이 새 술래가 돼요. 방금 잡힌 사람은 2초 동안 못 움직여요.', '90초 동안 술래였던 시간이 가장 짧은 사람이 1등이에요.', '대시로 순간 가속할 수 있어요. 3초마다 한 번 쓸 수 있어요.'],
   },
   {
-    id: 'bomb', name: '폭탄 돌리기', color: '#FFC21A', min: 2, max: 8, time: '라운드당 약 20초', ctrl: 'move',
+    id: 'bomb', name: '폭탄 돌리기', genre: 'chase', color: '#FFC21A', min: 2, max: 8, time: '라운드당 약 20초', ctrl: 'move',
     short: '터지기 전에 다른 사람에게 폭탄을 넘겨요.',
     rules: ['폭탄을 든 사람이 다른 사람에게 닿으면 폭탄이 넘어가요.', '폭탄은 언제 터질지 몰라요. 불꽃이 빨라지면 곧 터진다는 뜻이에요.', '터질 때 폭탄을 들고 있던 사람은 탈락해요. 마지막까지 남은 사람이 승리!', '폭탄을 든 사람은 조금 더 빨라요.'],
   },
   {
-    id: 'paint', name: '땅따먹기', color: '#2ED3B7', min: 2, max: 8, time: '60초', ctrl: 'move',
+    id: 'paint', name: '땅따먹기', genre: 'versus', color: '#2ED3B7', min: 2, max: 8, time: '60초', ctrl: 'move',
     short: '돌아다니며 바닥을 내 색으로 칠해요.',
     rules: ['내가 지나간 칸이 내 색으로 칠해져요. 남의 칸도 덮어 칠할 수 있어요.', '가끔 나오는 페인트 통을 먹으면 주변이 한 번에 칠해져요.', '60초가 끝났을 때 가장 많은 칸을 가진 사람이 승리!'],
   },
   {
-    id: 'sumo', name: '밀어내기 씨름', color: '#4FB3FF', min: 2, max: 8, time: '최대 90초', ctrl: 'move',
+    id: 'sumo', name: '밀어내기 씨름', genre: 'survive', color: '#4FB3FF', min: 2, max: 8, time: '최대 90초', ctrl: 'move',
     short: '부딪혀서 상대를 경기장 밖으로 밀어내요.',
     rules: ['둥근 경기장 위에서 서로 부딪혀 밀어내요. 대시로 박으면 훨씬 세게 밀려요.', '경기장 밖으로 떨어지면 목숨이 하나 줄어요. 목숨은 3개예요.', '시간이 지날수록 경기장이 작아져요. 마지막까지 남은 사람이 승리!'],
   },
   {
-    id: 'tron', name: '꼬리 피하기', color: '#9A6BFF', min: 2, max: 8, time: '3라운드', ctrl: 'turn',
+    id: 'tron', name: '꼬리 피하기', genre: 'survive', color: '#9A6BFF', min: 2, max: 8, time: '3라운드', ctrl: 'turn',
     short: '지나간 자리가 벽이 돼요. 끝까지 살아남아요.',
     rules: ['모두 계속 앞으로 달리고, 지나간 자리에 내 색 꼬리가 남아요.', '벽이나 누구의 꼬리든 부딪히면 그 라운드에서 탈락해요.', '오래 살아남을수록 점수를 많이 받아요. 3라운드 합계로 순위를 정해요.', '방향키나 화면 조이스틱으로 방향을 바꿔요. 대시는 잠깐 2배 속도예요.'],
   },
   {
-    id: 'dodge', name: '운석 피하기', color: '#FF8A1F', min: 1, max: 8, time: '살아남는 만큼', ctrl: 'move',
+    id: 'dodge', name: '운석 피하기', genre: 'survive', color: '#FF8A1F', min: 1, max: 8, time: '살아남는 만큼', ctrl: 'move',
     short: '떨어지는 운석을 마지막까지 피해요.',
     rules: ['바닥에 빨간 원이 보이면 곧 그 자리에 운석이 떨어져요.', '운석에 맞으면 탈락! 시간이 지날수록 운석이 많아지고 빨라져요.', '마지막까지 버틴 사람이 승리. 혼자서도 기록 도전을 할 수 있어요.'],
   },
   {
-    id: 'coin', name: '코인 쟁탈전', color: '#8EDB3B', min: 2, max: 8, time: '60초', ctrl: 'move',
+    id: 'coin', name: '코인 쟁탈전', genre: 'versus', color: '#8EDB3B', min: 2, max: 8, time: '60초', ctrl: 'move',
     short: '코인을 모으고, 부딪혀서 남의 코인을 떨어뜨려요.',
     rules: ['맵에 나오는 코인을 먹으면 1점, 큰 별 코인은 5점이에요.', '대시로 다른 사람을 들이받으면 그 사람의 코인 일부가 바닥에 쏟아져요.', '60초 뒤 코인이 가장 많은 사람이 승리!'],
   },
   {
-    id: 'nunchi', name: '눈치게임', color: '#FF6FB5', min: 3, max: 10, time: '5라운드', ctrl: 'button',
+    id: 'nunchi', name: '눈치게임', genre: 'quick', color: '#FF6FB5', min: 3, max: 10, time: '5라운드', ctrl: 'button',
     short: '1부터 차례로 외치되, 남과 겹치면 탈락!',
     rules: ['모두 함께 1부터 숫자를 하나씩 외쳐요. 버튼을 누르면 다음 숫자를 외친 거예요.', '두 사람 이상이 거의 동시에(0.5초 안에) 누르면 겹쳐서 모두 벌점!', '끝까지 안 누르고 마지막에 남은 사람도 벌점이에요. 20초 안에 안 누른 사람도 벌점!', '5라운드 동안 벌점이 가장 적은 사람이 승리!'],
   },
   {
-    id: 'reaction', name: '반응속도 대결', color: '#12A39A', min: 1, max: 10, time: '5라운드', ctrl: 'button',
+    id: 'reaction', name: '반응속도 대결', genre: 'quick', color: '#12A39A', min: 1, max: 10, time: '5라운드', ctrl: 'button',
     short: '화면이 초록색이 되는 순간 누구보다 빨리 눌러요.',
     rules: ['화면이 빨간색일 때 기다려요. 초록색으로 바뀌는 순간 화면을 눌러요.', '노란색은 함정이에요! 초록색이 아닐 때 누르면 그 라운드는 0점.', '빠른 순서대로 점수를 받고, 5라운드 합계로 순위를 정해요.'],
   },
   {
-    id: 'draw', name: '그림 맞히기', color: '#E23D6D', min: 2, max: 8, time: '한 사람당 70초', ctrl: 'draw',
+    id: 'draw', name: '그림 맞히기', genre: 'brain', color: '#E23D6D', min: 2, max: 8, time: '한 사람당 70초', ctrl: 'draw',
     short: '한 명이 제시어를 그리고, 나머지가 맞혀요.',
     rules: ['차례가 된 사람은 제시어 3개 중 하나를 골라 그림을 그려요. 글자를 쓰면 안 돼요!', '나머지는 채팅에 정답을 입력해요. 빨리 맞힐수록 점수가 높아요.', '누군가 맞힐 때마다 그린 사람도 점수를 받아요.', '시간이 지나면 글자 힌트가 하나씩 열려요.'],
   },
   {
-    id: 'liar', name: '라이어 게임', color: '#3FAE4A', min: 3, max: 8, time: '3라운드', ctrl: 'chat',
+    id: 'liar', name: '라이어 게임', genre: 'brain', color: '#3FAE4A', min: 3, max: 8, time: '3라운드', ctrl: 'chat',
     short: '제시어를 모르는 한 사람, 라이어를 찾아내요.',
     rules: ['한 명만 빼고 모두 같은 제시어를 받아요. 제시어를 모르는 사람이 라이어예요.', '차례대로 제시어에 대한 힌트를 한 줄씩 말해요. 너무 쉬우면 라이어도 눈치채요!', '토론 후 라이어라고 생각하는 사람에게 투표해요.', '라이어가 지목되면 제시어를 맞힐 기회가 있어요. 맞히면 라이어 승리!'],
   },
   {
-    id: 'omok', name: '오목', color: '#F2C46B', min: 2, max: 8, time: '한 수 30초', ctrl: 'board',
+    id: 'omok', name: '오목', genre: 'brain', color: '#F2C46B', min: 2, max: 8, time: '한 수 30초', ctrl: 'board',
     short: '돌 다섯 개를 먼저 한 줄로 놓으면 승리.',
     rules: ['두 사람이 번갈아 바둑판에 돌을 놓아요. 흑이 먼저 둬요.', '가로, 세로, 대각선 중 하나로 다섯 개를 먼저 이으면 승리!', '한 수에 30초가 지나면 차례가 넘어가요.', '3명 이상이면 이긴 사람은 남고, 다음 사람이 도전해요. 나머지는 구경해요.'],
   },
   {
-    id: 'mugunghwa', name: '무궁화 꽃이 피었습니다', color: '#D9A6FF', min: 1, max: 10, time: '최대 2분', ctrl: 'move',
+    id: 'mugunghwa', name: '무궁화 꽃이 피었습니다', genre: 'chase', color: '#D9A6FF', min: 1, max: 10, time: '최대 2분', ctrl: 'move',
     short: '술래 꽃이 돌아보면 멈춰요. 먼저 도착하면 승리!',
     rules: ['오른쪽 끝의 술래 꽃이 "무궁화 꽃이 피었습니다"를 외치는 동안 앞으로 달려요.', '꽃이 돌아보며 "멈춰!"가 뜨면 바로 멈춰야 해요. 움직이다 걸리면 출발선으로 돌아가요.', '외치는 속도가 매번 달라요. 빨리 외치거나 중간에 멈칫할 때를 조심!', '분홍색 도착 구역에 먼저 들어간 순서대로 순위가 정해져요.'],
   },
   {
-    id: 'soccer', name: '미니 축구', color: '#5DBB63', min: 2, max: 10, time: '2분', ctrl: 'move',
+    id: 'soccer', name: '미니 축구', genre: 'versus', color: '#5DBB63', min: 2, max: 10, time: '2분', ctrl: 'move',
     short: '두 팀으로 나눠서 공을 상대 골대에 넣어요.',
     rules: ['들어온 순서대로 빨강팀과 파랑팀으로 나뉘어요. 몸 둘레 색이 우리 팀 색이에요.', '공에 부딪히면 공이 굴러가요. 슛 버튼(스페이스)을 누르면서 부딪히면 세게 차요.', '빨강팀은 오른쪽, 파랑팀은 왼쪽 골대에 넣어야 해요.', '2분 뒤 골을 더 많이 넣은 팀이 승리!'],
   },
   {
-    id: 'ox', name: 'OX 퀴즈', color: '#FF9E7A', min: 1, max: 12, time: '10문제', ctrl: 'move',
+    id: 'ox', name: 'OX 퀴즈', genre: 'brain', color: '#FF9E7A', min: 1, max: 12, time: '10문제', ctrl: 'move',
     short: '문제를 보고 O나 X 쪽으로 뛰어가요.',
     rules: ['위에 문제가 나오면 9초 안에 맞다고 생각하면 왼쪽 O, 아니면 오른쪽 X로 가요.', '가운데 줄 위에 서 있으면 답을 안 한 거예요.', '밀기 버튼(스페이스)으로 다른 사람을 반대편으로 밀어낼 수도 있어요!', '10문제 중 가장 많이 맞힌 사람이 승리. 정답이 나올 때 짧은 해설도 보여 줘요.'],
   },
   {
-    id: 'fencing', name: '미니 펜싱', color: '#7FD8FF', min: 2, max: 8, time: '5점 먼저', ctrl: 'fence',
+    id: 'fencing', name: '미니 펜싱', genre: 'versus', color: '#7FD8FF', min: 2, max: 8, time: '5점 먼저', ctrl: 'fence',
     short: '찌르고 막는 1:1 칼싸움. 5점을 먼저 따면 승리.',
     rules: ['찌르기 버튼으로 앞으로 쭉 뻗으며 찔러요. 칼끝이 상대 몸에 닿으면 1점!', '상대가 찌르는 순간 막기를 누르면 막아내고, 상대는 잠깐 휘청거려요. 너무 일찍 막으면 소용없어요.', '경기장 끝 빨간 구역 밖으로 밀려나면 상대가 1점을 얻어요.', '3명 이상이면 이긴 사람이 남고 다음 사람이 도전해요.'],
   },
   {
-    id: 'f1', name: '미니 F1', color: '#C6F05A', min: 1, max: 8, time: '5바퀴', ctrl: 'drive',
+    id: 'f1', name: '미니 F1', genre: 'versus', color: '#C6F05A', min: 1, max: 8, time: '5바퀴', ctrl: 'drive',
     short: '서킷을 5바퀴 먼저 도는 자동차 경주.',
     rules: ['체크무늬 출발선에서 출발해서 트랙을 5바퀴 돌면 골인이에요.', '잔디로 나가면 속도가 확 줄어요. 코너에서는 속도를 줄여요.', '부스터를 쓰면 잠깐 아주 빨라져요. 5초마다 한 번 쓸 수 있어요.', '1등이 골인하면 나머지는 25초 안에 들어와야 해요.'],
   },
   {
-    id: 'chairs', name: '의자 뺏기', color: '#FFD84D', min: 2, max: 10, time: '1명 남을 때까지', ctrl: 'move',
+    id: 'chairs', name: '의자 뺏기', genre: 'survive', color: '#FFD84D', min: 2, max: 10, time: '1명 남을 때까지', ctrl: 'move',
     short: '음악이 멈추면 의자에 먼저 앉아요. 의자는 늘 하나 모자라요.',
     rules: ['음악이 나오는 동안에는 분홍 점선 원 밖에 있어야 해요. 가운데 의자들은 빙글빙글 돌아요.', '음악이 뚝 멈추고 "앉아!"가 뜨면 빈 의자에 먼저 닿는 사람이 앉아요.', '의자는 사람 수보다 하나 적어요. 못 앉은 사람은 탈락하고 의자가 하나 줄어요.', '밀치기(스페이스)로 경쟁자를 밀어낼 수 있어요. 마지막 1명이 승리!'],
   },
   {
-    id: 'watergun', name: '물총 조립 대결', color: '#4FD1FF', min: 2, max: 8, time: '1명 남을 때까지', ctrl: 'arrows',
+    id: 'watergun', name: '물총 조립 대결', genre: 'mp', color: '#4FD1FF', min: 2, max: 8, time: '1명 남을 때까지', ctrl: 'arrows',
     short: '순서대로 방향키를 눌러 물총을 먼저 만들고 친구를 쏴요.',
     rules: ['라운드마다 조립 순서(방향키)가 나와요. 모두 같은 순서예요.', '순서대로 빨리 누르면 물총이 완성돼요. 틀리면 부품이 빠져서 처음부터 다시!', '물총을 완성하면 쏠 사람을 골라요. 가장 먼저 쏜 한 명만 맞힐 수 있어요.', '물총에 3번 맞으면 탈락. 마지막까지 남은 사람이 승리!'],
   },
   {
-    id: 'beans', name: '집주인 몰래 콩 먹기', color: '#B4D86A', min: 2, max: 10, time: '60초', ctrl: 'tap',
+    id: 'beans', name: '집주인 몰래 콩 먹기', genre: 'mp', color: '#B4D86A', min: 2, max: 10, time: '60초', ctrl: 'tap',
     short: '집주인이 안 볼 때 콩을 최대한 많이 먹어요.',
     rules: ['집주인이 자는 동안 "콩 먹기" 버튼을 연타해서 콩을 먹어요. 가끔 왕콩(+5)이 나와요.', '쿵쿵 발소리가 나고 문고리가 흔들리면 곧 집주인이 문을 열어요. 바로 손을 떼요!', '집주인이 보고 있을 때 먹으면 걸려서 콩의 절반을 빼앗기고 잠깐 못 먹어요.', '가끔은 고양이 소리일 뿐이에요. 60초 뒤 콩이 가장 많은 사람이 승리!'],
+  },
+  {
+    id: 'minefield', name: '지뢰밭 건너기', genre: 'mp', color: '#E8C872', min: 1, max: 8, time: '잡힐 때까지', ctrl: 'move',
+    short: '탐지기로 지뢰를 찾으며 건너요. 뒤에서 청소차가 쫓아와요.',
+    rules: ['땅속에 지뢰가 숨어 있어요. 가만히 서 있으면 탐지기가 주변 지뢰를 빨간 점으로 보여줘요.', '탐지한 지뢰는 나에게만 보여요. 지뢰를 밟으면 뒤로 크게 튕겨나요.', '왼쪽에서 노란 청소차가 점점 빨리 쫓아와요. 잡히면 탈락!', '오른쪽 탈출구에 먼저 들어간 순서대로 순위가 정해져요.'],
+  },
+  {
+    id: 'sniper', name: '저격수 피하기', genre: 'mp', color: '#7ED6C2', min: 2, max: 8, time: '라운드당 28초', ctrl: 'sniper',
+    short: '한 명은 물풍선 저격수, 나머지는 숨으면서 건너가요.',
+    rules: ['라운드마다 한 명이 저격수가 돼요. 나머지는 왼쪽에서 오른쪽 초록 구역까지 건너가야 해요.', '빨간 조준점이 보이는 곳으로 물풍선이 떨어져요. 맞으면 이번 라운드는 탈락!', '파라솔 밑에 있으면 물풍선에 맞지 않아요. 하지만 28초 안에 건너야 해요.', '건너면 1점, 저격수는 맞힐 때마다 1점. 저격수를 돌아가며 해요.'],
+  },
+  {
+    id: 'discs', name: '튕기는 원반 피하기', genre: 'mp', color: '#B89CFF', min: 2, max: 8, time: '1명 남을 때까지', ctrl: 'discs',
+    short: '벽에서 튀어나와 튕기는 원반을 피하고, 내 원반으로 친구를 노려요.',
+    rules: ['벽의 빨간 구멍에서 원반이 튀어나와 벽과 기둥에 계속 튕겨요. 닿으면 탈락!', '원반 발사 버튼(스페이스)을 누르면 바라보는 쪽으로 내 원반을 날려요. 5초마다 쓸 수 있어요.', '시간이 지날수록 원반이 많아지고 빨라져요. 마지막까지 남은 사람이 승리!'],
+  },
+  {
+    id: 'spider', name: '거미 로봇 던지기', genre: 'mp', color: '#9BD770', min: 2, max: 8, time: '1명 남을 때까지', ctrl: 'throw',
+    short: '나에게 붙은 거미 로봇을 시간 안에 친구에게 던져요.',
+    rules: ['거미 로봇이 누군가에게 달라붙어요. 로봇의 숫자가 0이 되면 붙어 있는 사람이 탈락해요.', '던지기 버튼(스페이스)을 누르면 바라보는 쪽으로 로봇을 던져요. 맞은 사람에게 붙어요.', '빗나가면 바닥에 떨어진 로봇이 가장 가까운 사람에게 기어가요. 던진 사람에게는 1초 동안 안 와요.', '라운드마다 한 명씩 탈락하고, 마지막까지 남은 사람이 승리!'],
   },
 ];
 
@@ -135,6 +159,9 @@ export const CTRL_TEXT = {
   chat: '채팅으로 힌트를 쓰고, 버튼으로 투표해요.',
   tap: '버튼이나 화면을 눌러요. 키보드는 스페이스.',
   board: '바둑판의 원하는 칸을 눌러 돌을 놓아요.',
+  sniper: '달리는 사람: 방향키나 WASD로 이동, 스페이스로 대시. 저격수: 화면을 누르면 그곳으로 물풍선 발사(방향키로 조준하고 스페이스로 발사도 돼요).',
+  discs: '방향키나 WASD로 이동, 스페이스로 원반 발사. 폰은 조이스틱과 발사 버튼.',
+  throw: '방향키나 WASD로 이동, 스페이스로 던지기. 폰은 조이스틱과 던지기 버튼.',
   arrows: '방향키나 WASD로 조립, 숫자 키나 쏘기 버튼으로 발사. 폰은 화면의 방향 버튼을 눌러요.',
   fence: '←→로 앞뒤 이동, 스페이스로 찌르기, ↑로 막기. 폰은 조이스틱 좌우로 이동, 위로 올리면 막기, 찌르기 버튼.',
   drive: '↑ 가속, ↓ 브레이크, ←→ 핸들, 스페이스 부스터. 폰은 조이스틱으로 가고 싶은 방향을 가리키면 그쪽으로 달려요.',
@@ -147,4 +174,14 @@ export function gameById(id) { return GAMES.find((g) => g.id === id); }
 export const PLAYER_COLORS = [
   '#FF5A3C', '#FFC21A', '#2ED3B7', '#4FB3FF', '#9A6BFF', '#FF6FB5',
   '#8EDB3B', '#FF8A1F', '#12A39A', '#E23D6D', '#3FAE4A', '#B5651D',
+];
+
+// 처음 화면의 장르 칸 (순서대로 보여줌)
+export const GENRES = [
+  { id: 'mp', name: '목숨 건 파티 게임', desc: '머신 파티 미니게임 중 평가가 좋았던 것들을 우리 오락실 버전으로 만들었어요. 지면 탈락!', order: ['minefield', 'watergun', 'sniper', 'discs', 'spider', 'beans'] },
+  { id: 'chase', name: '술래·도망', desc: '쫓고, 도망가고, 들키지 않기.' },
+  { id: 'survive', name: '살아남기', desc: '마지막까지 버티는 사람이 승리.' },
+  { id: 'versus', name: '대결·스포츠', desc: '실력으로 붙는 한판 승부.' },
+  { id: 'quick', name: '순발력·눈치', desc: '손이 빠르거나, 눈치가 빠르거나.' },
+  { id: 'brain', name: '머리 쓰기·말하기', desc: '생각하고, 말하고, 속이는 게임.' },
 ];

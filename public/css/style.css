@@ -491,3 +491,24 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; font-synt
 @media (max-width: 860px) {
   .wg-main { grid-template-columns: 1fr; }
 }
+
+/* ---------- 장르별 칸 ---------- */
+.genre-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 26px; }
+.genre-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: 14px; box-shadow: 2px 3px 0 var(--ink); }
+.genre-chip b { background: var(--ink); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; }
+.genre-chip:hover { transform: translate(-1px, -1px); }
+.genre-chip.g-mp { background: #1A1633; color: #fff; border-color: #fff; }
+.genre-chip.g-mp b { background: var(--tomato); }
+.genres { display: flex; flex-direction: column; gap: 44px; }
+.genre { scroll-margin-top: 16px; }
+.genre-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 3px dashed rgba(255,255,255,.45); }
+.genre-head h3 { color: #fff; font-size: 28px; text-shadow: 3px 3px 0 var(--ink); }
+.genre-head p { margin: 0; color: rgba(255,255,255,.9); font-weight: 500; font-size: 15px; }
+/* 목숨 건 파티 게임 칸은 어두운 작업장 판처럼 */
+.genre.g-mp { background: #1A1633; border: 3px solid #fff; border-radius: 24px; padding: 20px 20px 26px; box-shadow: 6px 8px 0 rgba(26,22,51,.55); background-image: repeating-linear-gradient(135deg, transparent 0 22px, rgba(255,194,26,.06) 22px 44px); }
+.genre.g-mp .genre-head { border-bottom-color: rgba(255,194,26,.6); }
+.genre.g-mp .genre-head h3 { color: var(--sun); }
+@media (max-width: 560px) {
+  .genre-head h3 { font-size: 23px; }
+  .genre.g-mp { padding: 14px 12px 18px; border-radius: 18px; }
+}

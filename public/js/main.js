@@ -1,4 +1,4 @@
-import { GAMES, PLAYER_COLORS, CTRL_TEXT, icon, gameById } from './catalog.js';
+import { GAMES, GENRES, PLAYER_COLORS, CTRL_TEXT, icon, gameById } from './catalog.js';
 import { Room } from './room.js';
 import { sfx } from './sfx.js';
 import { esc } from './input.js';
@@ -44,7 +44,7 @@ swatches.addEventListener('click', (e) => {
 paintTag();
 
 const grid = $('#games');
-grid.innerHTML = GAMES.map((g) => `
+const card = (g) => `
   <article class="card" style="--g:${g.color}" data-id="${g.id}">
     <a class="card-hit" href="#/g/${g.id}" aria-label="${esc(g.name)} 방에 들어가기"></a>
     <div class="card-art">${icon(g.id)}</div>
@@ -54,7 +54,25 @@ grid.innerHTML = GAMES.map((g) => `
       <div class="card-meta"><span>${g.min === g.max ? g.min : `${g.min}–${g.max}`}명</span><span>${esc(g.time)}</span></div>
     </div>
     <button class="card-rules" type="button" data-rules="${g.id}">규칙 보기</button>
-  </article>`).join('');
+  </article>`;
+// 장르별 칸
+const sections = GENRES.map((G) => {
+  let list = GAMES.filter((g) => g.genre === G.id);
+  if (G.order) list = G.order.map((id) => list.find((g) => g.id === id)).filter(Boolean);
+  return { G, list };
+}).filter((x) => x.list.length);
+$('#genre-nav').innerHTML = sections.map(({ G, list }) => `<a class="genre-chip g-${G.id}" href="#genre-${G.id}">${esc(G.name)} <b>${list.length}</b></a>`).join('');
+$('#genre-nav').addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
+  document.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+grid.innerHTML = sections.map(({ G, list }) => `
+  <section class="genre g-${G.id}" id="genre-${G.id}" aria-labelledby="gh-${G.id}">
+    <header class="genre-head"><h3 id="gh-${G.id}">${esc(G.name)}</h3><p>${esc(G.desc)}</p></header>
+    <div class="games">${list.map(card).join('')}</div>
+  </section>`).join('');
 
 grid.addEventListener('click', (e) => {
   const r = e.target.closest('[data-rules]');

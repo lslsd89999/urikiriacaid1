@@ -67,7 +67,18 @@ export const sfx = {
       case 'win': [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.14, delay: i * 0.1 })); break;
       case 'place': tone(240, 0.05, { type: 'triangle', vol: 0.2 }); break;
       case 'chat': tone(900, 0.04, { type: 'sine', vol: 0.06 }); break;
-      default: break;
+      case 'splash': noise(0.35, 0.35); tone(900, 0.2, { type: 'sine', slide: -600, vol: 0.12 }); break;
+      case 'click2': tone(520, 0.04, { vol: 0.07 }); break;
+      case 'creak': tone(180, 0.5, { type: 'sawtooth', slide: 90, vol: 0.06 }); break;
+      case 'step': noise(0.08, 0.3); break;
+      case 'munch': noise(0.05, 0.15); tone(300 + Math.random() * 120, 0.04, { vol: 0.04 }); break;
+      default:
+        // 'n0'~'n14': 음계 (멜로디용)
+        if (/^n\d+$/.test(name)) {
+          const st = [0, 2, 4, 5, 7, 9, 11][+name.slice(1) % 7] + 12 * Math.floor(+name.slice(1) / 7);
+          tone(392 * Math.pow(2, st / 12), 0.16, { type: 'triangle', vol: 0.09 });
+        }
+        break;
     }
   },
 };

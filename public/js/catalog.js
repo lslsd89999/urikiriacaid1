@@ -19,6 +19,9 @@ const ICONS = {
   mugunghwa: `<svg viewBox="0 0 64 64"><g ${S}><path d="M32 40v20" fill="none"/><ellipse cx="32" cy="12" rx="10" ry="9" fill="#FF6FB5"/><ellipse cx="47" cy="23" rx="10" ry="9" fill="#FF6FB5"/><ellipse cx="41" cy="40" rx="10" ry="9" fill="#FF6FB5"/><ellipse cx="23" cy="40" rx="10" ry="9" fill="#FF6FB5"/><ellipse cx="17" cy="23" rx="10" ry="9" fill="#FF6FB5"/><circle cx="32" cy="27" r="9" fill="#fff"/></g><circle cx="29" cy="26" r="2" fill="#1A1633"/><circle cx="35" cy="26" r="2" fill="#1A1633"/></svg>`,
   soccer: `<svg viewBox="0 0 64 64"><path d="M4 10h18v44H4" fill="#fff" ${S}/><path d="M4 18h18M4 26h18M4 34h18M4 42h18M12 10v44" stroke="#1A1633" stroke-width="1.5"/><circle cx="42" cy="34" r="16" fill="#fff" ${S}/><path d="M42 26l7 5-3 8h-8l-3-8z" fill="#1A1633"/></svg>`,
   ox: `<svg viewBox="0 0 64 64"><circle cx="18" cy="32" r="12" fill="none" stroke="#1A1633" stroke-width="10"/><circle cx="18" cy="32" r="12" fill="none" stroke="#4FB3FF" stroke-width="5"/><path d="M38 20l20 24M58 20L38 44" stroke="#1A1633" stroke-width="10" stroke-linecap="round"/><path d="M38 20l20 24M58 20L38 44" stroke="#FF5A3C" stroke-width="5" stroke-linecap="round"/></svg>`,
+  chairs: `<svg viewBox="0 0 64 64"><g ${S}><rect x="8" y="30" width="20" height="16" rx="3" fill="#FFC21A"/><path d="M8 30V12M28 30V12M8 16h20M12 46v12M24 46v12" fill="none"/><rect x="36" y="30" width="20" height="16" rx="3" fill="#fff"/><path d="M36 30V12M56 30V12M36 16h20M40 46v12M52 46v12" fill="none"/></g><path d="M30 6l3 4M34 4v5" stroke="#FF6FB5" stroke-width="3" stroke-linecap="round"/></svg>`,
+  watergun: `<svg viewBox="0 0 64 64"><g ${S}><rect x="10" y="26" width="40" height="10" rx="4" fill="#4FB3FF"/><rect x="2" y="28" width="9" height="6" rx="2" fill="#fff"/><rect x="26" y="14" width="22" height="12" rx="6" fill="#FFC21A"/><path d="M38 36h9l-3 18h-8z" fill="#4FB3FF"/></g><path d="M0 22q-2 4 0 6" stroke="#4FB3FF" stroke-width="3" fill="none"/><circle cx="4" cy="44" r="3" fill="#4FB3FF"/><circle cx="10" cy="50" r="2" fill="#4FB3FF"/></svg>`,
+  beans: `<svg viewBox="0 0 64 64"><g ${S}><path d="M6 36h44q0 18-22 18T6 36z" fill="#fff"/><path d="M40 6h18v26H40z" fill="#8A5A3A"/></g><g fill="#8EDB3B" stroke="#1A1633" stroke-width="2.5"><ellipse cx="18" cy="34" rx="5" ry="4"/><ellipse cx="28" cy="32" rx="5" ry="4"/><ellipse cx="38" cy="34" rx="5" ry="4"/></g><circle cx="44" cy="18" r="2.5" fill="#FFC21A"/><path d="M52 14l4-2M52 20h5" stroke="#1A1633" stroke-width="2.5" stroke-linecap="round"/></svg>`,
 };
 
 export const GAMES = [
@@ -78,7 +81,7 @@ export const GAMES = [
     rules: ['한 명만 빼고 모두 같은 제시어를 받아요. 제시어를 모르는 사람이 라이어예요.', '차례대로 제시어에 대한 힌트를 한 줄씩 말해요. 너무 쉬우면 라이어도 눈치채요!', '토론 후 라이어라고 생각하는 사람에게 투표해요.', '라이어가 지목되면 제시어를 맞힐 기회가 있어요. 맞히면 라이어 승리!'],
   },
   {
-    id: 'omok', name: '오목', color: '#F2C46B', min: 2, max: 8, time: '한 수 30초', ctrl: 'tap',
+    id: 'omok', name: '오목', color: '#F2C46B', min: 2, max: 8, time: '한 수 30초', ctrl: 'board',
     short: '돌 다섯 개를 먼저 한 줄로 놓으면 승리.',
     rules: ['두 사람이 번갈아 바둑판에 돌을 놓아요. 흑이 먼저 둬요.', '가로, 세로, 대각선 중 하나로 다섯 개를 먼저 이으면 승리!', '한 수에 30초가 지나면 차례가 넘어가요.', '3명 이상이면 이긴 사람은 남고, 다음 사람이 도전해요. 나머지는 구경해요.'],
   },
@@ -107,6 +110,21 @@ export const GAMES = [
     short: '서킷을 5바퀴 먼저 도는 자동차 경주.',
     rules: ['체크무늬 출발선에서 출발해서 트랙을 5바퀴 돌면 골인이에요.', '잔디로 나가면 속도가 확 줄어요. 코너에서는 속도를 줄여요.', '부스터를 쓰면 잠깐 아주 빨라져요. 5초마다 한 번 쓸 수 있어요.', '1등이 골인하면 나머지는 25초 안에 들어와야 해요.'],
   },
+  {
+    id: 'chairs', name: '의자 뺏기', color: '#FFD84D', min: 2, max: 10, time: '1명 남을 때까지', ctrl: 'move',
+    short: '음악이 멈추면 의자에 먼저 앉아요. 의자는 늘 하나 모자라요.',
+    rules: ['음악이 나오는 동안에는 분홍 점선 원 밖에 있어야 해요. 가운데 의자들은 빙글빙글 돌아요.', '음악이 뚝 멈추고 "앉아!"가 뜨면 빈 의자에 먼저 닿는 사람이 앉아요.', '의자는 사람 수보다 하나 적어요. 못 앉은 사람은 탈락하고 의자가 하나 줄어요.', '밀치기(스페이스)로 경쟁자를 밀어낼 수 있어요. 마지막 1명이 승리!'],
+  },
+  {
+    id: 'watergun', name: '물총 조립 대결', color: '#4FD1FF', min: 2, max: 8, time: '1명 남을 때까지', ctrl: 'arrows',
+    short: '순서대로 방향키를 눌러 물총을 먼저 만들고 친구를 쏴요.',
+    rules: ['라운드마다 조립 순서(방향키)가 나와요. 모두 같은 순서예요.', '순서대로 빨리 누르면 물총이 완성돼요. 틀리면 부품이 빠져서 처음부터 다시!', '물총을 완성하면 쏠 사람을 골라요. 가장 먼저 쏜 한 명만 맞힐 수 있어요.', '물총에 3번 맞으면 탈락. 마지막까지 남은 사람이 승리!'],
+  },
+  {
+    id: 'beans', name: '집주인 몰래 콩 먹기', color: '#B4D86A', min: 2, max: 10, time: '60초', ctrl: 'tap',
+    short: '집주인이 안 볼 때 콩을 최대한 많이 먹어요.',
+    rules: ['집주인이 자는 동안 "콩 먹기" 버튼을 연타해서 콩을 먹어요. 가끔 왕콩(+5)이 나와요.', '쿵쿵 발소리가 나고 문고리가 흔들리면 곧 집주인이 문을 열어요. 바로 손을 떼요!', '집주인이 보고 있을 때 먹으면 걸려서 콩의 절반을 빼앗기고 잠깐 못 먹어요.', '가끔은 고양이 소리일 뿐이에요. 60초 뒤 콩이 가장 많은 사람이 승리!'],
+  },
 ];
 
 export const CTRL_TEXT = {
@@ -115,7 +133,9 @@ export const CTRL_TEXT = {
   button: '화면의 큰 버튼을 누르거나 스페이스 키',
   draw: '그리는 사람은 손가락이나 마우스로 그리고, 나머지는 채팅으로 정답을 입력해요.',
   chat: '채팅으로 힌트를 쓰고, 버튼으로 투표해요.',
-  tap: '바둑판의 원하는 칸을 눌러 돌을 놓아요.',
+  tap: '버튼이나 화면을 눌러요. 키보드는 스페이스.',
+  board: '바둑판의 원하는 칸을 눌러 돌을 놓아요.',
+  arrows: '방향키나 WASD로 조립, 숫자 키나 쏘기 버튼으로 발사. 폰은 화면의 방향 버튼을 눌러요.',
   fence: '←→로 앞뒤 이동, 스페이스로 찌르기, ↑로 막기. 폰은 조이스틱 좌우로 이동, 위로 올리면 막기, 찌르기 버튼.',
   drive: '↑ 가속, ↓ 브레이크, ←→ 핸들, 스페이스 부스터. 폰은 조이스틱으로 가고 싶은 방향을 가리키면 그쪽으로 달려요.',
 };

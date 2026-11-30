@@ -3,6 +3,7 @@ import { Net } from './net.js';
 import { PLAYER_COLORS, CTRL_TEXT, icon } from './catalog.js';
 import { sfx } from './sfx.js';
 import { esc, el } from './input.js';
+import { getDevice } from './fp.js';
 
 const GAME_MODULES = {
   tag: () => import('./games/tag.js'),
@@ -70,17 +71,19 @@ export class Room {
     const forceRelay = new URLSearchParams(location.search).has('relay');
     this.net = new Net({
       game: this.meta.id, max: this.meta.max, name: this.profile.name,
-      color: this.profile.color, room: this.wantRoom, forceRelay,
+      color: this.profile.color, room: this.wantRoom, forceRelay, ...getDevice(),
     });
     this.net.on('message', (from, d) => this.onMessage(from, d));
     this.net.on('peers', () => this.onPeers());
     this.net.on('join', (id) => this.onJoin(id));
     this.net.on('leave', (id) => this.onLeave(id));
     this.net.on('disconnect', () => this.onDisconnect());
+    this.net.on('kicked', (by, reason) => this.onKicked(by, reason));
     try {
       await this.net.connect();
     } catch (e) {
-      this.showFatal('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+      if (e && e.banned) this.showBanned(e.reason);
+      else this.showFatal('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
       return;
     }
     if (this.dead) { this.net.close(); return; }
@@ -92,6 +95,29 @@ export class Room {
     if (this.isHost) this.hostRefresh();
     this.renderAll();
     sfx.play('join');
+    if (this.net.blockedRoom) this.toast(`${this.net.blockedRoom}번 방에서 내보내져서 다른 방으로 왔어요`);
+  }
+
+  onKicked(by, reason) {
+    if (this.dead) return;
+    this.stopGame();
+    if (by === 'ban') { this.showBanned(reason); return; }
+    const who = by === 'host' ? '방장이' : '관리자가';
+    const extra = by === 'host' ? ' 5분 동안은 이 방에 다시 들어갈 수 없어요. 같은 게임의 다른 방에는 들어갈 수 있어요.' : '';
+    this.showFatal(`${who} 나를 이 방에서 내보냈어요.${reason ? ` 사유: ${reason}.` : ''}${extra}`, {
+      title: '방에서 나가게 됐어요', retry: by === 'host' ? '다른 방 찾기' : '다시 들어가기',
+      onRetry: () => { location.hash = `#/g/${this.meta.id}`; location.reload(); },
+    });
+  }
+
+  showBanned(reason) {
+    this.root.classList.remove('playing');
+    const lobby = this.root.querySelector('.lobby');
+    lobby.innerHTML = `<section class="panel fatal banned"><h3>이 기기는 차단됐어요</h3>
+      <p>관리자가 이 기기에서 오락실에 들어오지 못하게 막았어요.${reason ? ` 사유: ${esc(reason)}.` : ''}</p>
+      <p class="hint">잘못 차단된 것 같으면 사이트 관리자에게 말해 주세요.</p>
+      <div class="fatal-actions"><button class="btn-ghost dark home" type="button">처음 화면으로</button></div></section>`;
+    lobby.querySelector('.home').onclick = () => this.onExit();
   }
 
   destroy() {
@@ -454,8 +480,28 @@ export class Room {
       const peer = this.net && this.net.peers.get(p.id);
       const link = p.id === this.me ? '나' : peer ? (peer.mode === 'p2p' ? '직접 연결' : peer.mode === 'relay' ? '서버 중계' : '연결 중') : '';
       const wins = this.R.wins[p.id] ? `<span class="wins">${this.R.wins[p.id]}승</span>` : '';
-      return `<li style="--c:${this.colorOf(p.id)}"><span class="dot"></span><span class="pname">${esc(p.name)}</span>${p.id === host ? CROWN : ''}${wins}<span class="plink">${link}</span></li>`;
+      const kick = this.isHost && p.id !== this.me
+        ? `<button type="button" class="kick-btn ${this.kickArm === p.id ? 'armed' : ''}" data-kick="${p.id}">${this.kickArm === p.id ? '정말 내보내기' : '내보내기'}</button>` : '';
+      return `<li style="--c:${this.colorOf(p.id)}"><span class="dot"></span><span class="pname">${esc(p.name)}</span>${p.id === host ? CROWN : ''}${wins}<span class="plink">${link}</span>${kick}</li>`;
     }).join('');
+    if (!ul.dataset.bound) {
+      ul.dataset.bound = '1';
+      ul.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-kick]');
+        if (!b || !this.isHost) return;
+        const id = b.dataset.kick;
+        if (this.kickArm === id) {
+          this.kickArm = null;
+          this.net.kick(id);
+          this.toast(`${this.nameOf(id)} 님을 내보냈어요`);
+        } else {
+          this.kickArm = id;
+          clearTimeout(this.kickT);
+          this.kickT = setTimeout(() => { this.kickArm = null; this.renderPlayers(); }, 3000);
+        }
+        this.renderPlayers();
+      });
+    }
   }
 
   renderStart() {
@@ -507,11 +553,11 @@ export class Room {
     }
   }
 
-  showFatal(msg) {
+  showFatal(msg, opt = {}) {
     this.root.classList.remove('playing');
     const lobby = this.root.querySelector('.lobby');
-    lobby.innerHTML = `<section class="panel fatal"><h3>연결 문제</h3><p>${esc(msg)}</p><div class="fatal-actions"><button class="btn-big retry" type="button">다시 들어가기</button><button class="btn-ghost dark home" type="button">처음 화면으로</button></div></section>`;
-    lobby.querySelector('.retry').onclick = () => location.reload();
+    lobby.innerHTML = `<section class="panel fatal"><h3>${esc(opt.title || '연결 문제')}</h3><p>${esc(msg)}</p><div class="fatal-actions"><button class="btn-big retry" type="button">${esc(opt.retry || '다시 들어가기')}</button><button class="btn-ghost dark home" type="button">처음 화면으로</button></div></section>`;
+    lobby.querySelector('.retry').onclick = opt.onRetry || (() => location.reload());
     lobby.querySelector('.home').onclick = () => this.onExit();
   }
 

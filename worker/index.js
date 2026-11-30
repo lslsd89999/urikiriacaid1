@@ -1,85 +1,109 @@
 // 우리끼리 오락실 — Cloudflare Worker
-// 1) public/ 폴더의 정적 파일을 서비스하고
-// 2) /ws 로 들어온 WebSocket을 게임별 Durable Object(Lobby)로 보냅니다.
-//    Lobby는 같은 게임을 누른 사람들을 같은 방에 넣고,
-//    WebRTC 연결 정보(시그널)를 전달하며,
-//    P2P 연결이 막힌 사람의 게임 데이터를 대신 중계(프록시)합니다.
+// 1) public/ 폴더의 정적 파일 서비스
+// 2) /ws : 게임별 Durable Object(Lobby)로 연결 → 방 배정, WebRTC 시그널, P2P가 막히면 중계(프록시)
+// 3) /api/admin/* : 관리자 Durable Object(Admin) → 접속자 목록, 킥, 밴(기기·IP), 밴 해제
+import { GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './core.js';
 
 const MAX_MSG = 64 * 1024;
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/ws') {
-      if (req.headers.get('Upgrade') !== 'websocket') {
-        return new Response('WebSocket 연결만 받아요', { status: 426 });
-      }
-      const game = (url.searchParams.get('game') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket 연결만 받아요', { status: 426 });
+      const game = cleanGame(url.searchParams.get('game'));
       if (!game) return new Response('game 값이 없어요', { status: 400 });
-      const stub = env.LOBBY.get(env.LOBBY.idFromName(game));
-      return stub.fetch(req);
+      return env.LOBBY.get(env.LOBBY.idFromName(game)).fetch(req);
+    }
+    if (url.pathname.startsWith('/api/admin/')) {
+      return env.ADMIN.get(env.ADMIN.idFromName('admin')).fetch(req);
     }
     if (url.pathname === '/health') return new Response('ok');
     return env.ASSETS.fetch(req);
   },
 };
 
-function cleanName(s) {
-  s = (s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
-  return s || '손님';
-}
-
+// ===================== 게임별 방 =====================
 export class Lobby {
   constructor(ctx, env) {
     this.ctx = ctx;
-    // 핑은 Durable Object를 깨우지 않고 자동 응답 → 무료 사용량 절약
+    this.env = env;
+    this.blocks = new Map(); // did -> Map(room -> until)  방장 킥 후 재입장 막기
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
 
-  sockets(room) {
-    return this.ctx.getWebSockets(room ? 'r' + room : undefined);
-  }
-
-  info(ws) {
-    try { return ws.deserializeAttachment(); } catch { return null; }
-  }
+  sockets(room) { return this.ctx.getWebSockets(room ? 'r' + room : undefined); }
+  info(ws) { try { return ws.deserializeAttachment(); } catch { return null; } }
+  live(room) { return this.sockets(room).map((w) => [w, this.info(w)]).filter(([, a]) => a && !a.left); }
 
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/ws') return this.connect(req, url);
+    // 아래는 Admin Durable Object 에서만 부르는 내부 주소 (Worker는 /ws 만 이쪽으로 보냄)
+    if (url.pathname === '/admin/list') {
+      return json(this.live().map(([, a]) => ({ id: a.id, name: a.name, color: a.color, room: a.room, joinedAt: a.joinedAt, ip: a.ip, fp: a.fp, did: a.did })));
+    }
+    if (url.pathname === '/admin/kick' && req.method === 'POST') {
+      const { id, by, reason } = await req.json();
+      let n = 0;
+      for (const [w, a] of this.live()) if (a.id === id) { this.kick(w, by || 'admin', reason || ''); n++; }
+      return json({ kicked: n });
+    }
+    if (url.pathname === '/admin/kick-match' && req.method === 'POST') {
+      // 새로 밴된 기기·IP와 맞는 사람 모두 내보내기
+      const { ban } = await req.json();
+      let n = 0;
+      for (const [w, a] of this.live()) if (findBan([ban], a)) { this.kick(w, 'ban', ban.reason || ''); n++; }
+      return json({ kicked: n });
+    }
+    return new Response('not found', { status: 404 });
+  }
+
+  async connect(req, url) {
     let max = parseInt(url.searchParams.get('max') || '8', 10);
     if (!(max >= 2 && max <= 12)) max = 8;
     const name = cleanName(url.searchParams.get('name'));
-    let color = url.searchParams.get('color') || '';
-    if (!/^#[0-9a-fA-F]{6}$/.test(color)) color = '#888888';
+    const color = cleanColor(url.searchParams.get('color'));
     const want = parseInt(url.searchParams.get('room') || '0', 10);
-
-    // 방 배정: 이미 열려 있는 방 중 자리가 남은 가장 앞 번호 방
-    const counts = {};
-    for (const ws of this.sockets()) {
-      const a = this.info(ws);
-      if (a && !a.left) counts[a.room] = (counts[a.room] || 0) + 1;
-    }
-    let room = 1;
-    if (want > 0 && want < 10000 && (counts[want] || 0) < max) room = want;
-    else while ((counts[room] || 0) >= max) room++;
+    const did = cleanId(url.searchParams.get('did'));
+    const fp = cleanId(url.searchParams.get('fp'));
+    const ip = req.headers.get('CF-Connecting-IP') || '';
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
-    const me = { id: crypto.randomUUID().slice(0, 8), name, color, room, joinedAt: Date.now() };
+
+    // 밴 확인
+    let ban = null;
+    try {
+      const r = await this.env.ADMIN.get(this.env.ADMIN.idFromName('admin')).fetch('https://admin/internal/check', {
+        method: 'POST', body: JSON.stringify({ did, fp, ip }),
+      });
+      ban = (await r.json()).ban;
+    } catch {}
+    if (ban) {
+      server.accept();
+      server.send(JSON.stringify({ t: 'banned', reason: ban.reason || '' }));
+      server.close(4003, 'banned');
+      return new Response(null, { status: 101, webSocket: client });
+    }
+
+    const counts = {};
+    for (const [, a] of this.live()) counts[a.room] = (counts[a.room] || 0) + 1;
+    const now = Date.now();
+    const blocked = new Set();
+    const bm = did && this.blocks.get(did);
+    if (bm) for (const [r, until] of bm) { if (until > now) blocked.add(r); else bm.delete(r); }
+    const room = pickRoom(counts, max, want, blocked);
+    const myDid = did || newDid();
+
+    const me = { id: crypto.randomUUID().slice(0, 8), name, color, room, joinedAt: now, did: myDid, fp, ip };
     this.ctx.acceptWebSocket(server, ['r' + room]);
     server.serializeAttachment(me);
-
-    const peers = [];
-    for (const ws of this.sockets(room)) {
-      if (ws === server) continue;
-      const a = this.info(ws);
-      if (a && !a.left) peers.push(a);
-    }
-    server.send(JSON.stringify({ t: 'welcome', me, peers }));
-    const join = JSON.stringify({ t: 'peer-join', peer: me });
-    for (const ws of this.sockets(room)) {
-      if (ws !== server) { try { ws.send(join); } catch {} }
-    }
+    const peers = this.live(room).filter(([w]) => w !== server).map(([, a]) => pub(a));
+    server.send(JSON.stringify({ t: 'welcome', me: pub(me), peers, did: myDid, blockedRoom: want && blocked.has(want) ? want : 0 }));
+    const join = JSON.stringify({ t: 'peer-join', peer: pub(me) });
+    for (const [w] of this.live(room)) if (w !== server) { try { w.send(join); } catch {} }
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -88,15 +112,33 @@ export class Lobby {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     const a = this.info(ws);
-    if (!a) return;
+    if (!a || a.left) return;
+    if (m.t === 'kick') {
+      // 방장만 내보낼 수 있어요 (서버에서 다시 확인)
+      const room = this.live(a.room);
+      if (hostOf(room.map(([, b]) => b)) !== a.id || m.to === a.id) return;
+      const target = room.find(([, b]) => b.id === m.to);
+      if (!target) return;
+      const [tw, tb] = target;
+      if (tb.did) {
+        if (!this.blocks.has(tb.did)) this.blocks.set(tb.did, new Map());
+        this.blocks.get(tb.did).set(a.room, Date.now() + KICK_BLOCK_MS);
+      }
+      this.kick(tw, 'host', '');
+      return;
+    }
     if (m.t !== 'signal' && m.t !== 'relay') return;
     const out = JSON.stringify({ t: m.t, from: a.id, d: m.d });
-    for (const w of this.sockets(a.room)) {
+    for (const [w, b] of this.live(a.room)) {
       if (w === ws) continue;
-      const b = this.info(w);
-      if (!b || b.left) continue;
       if (m.to === '*' || b.id === m.to) { try { w.send(out); } catch {} }
     }
+  }
+
+  kick(ws, by, reason) {
+    try { ws.send(JSON.stringify({ t: 'kicked', by, reason })); } catch {}
+    this.leave(ws);
+    try { ws.close(4000, 'kicked'); } catch {}
   }
 
   leave(ws) {
@@ -105,10 +147,7 @@ export class Lobby {
     a.left = true;
     try { ws.serializeAttachment(a); } catch {}
     const out = JSON.stringify({ t: 'peer-leave', id: a.id });
-    for (const w of this.sockets(a.room)) {
-      if (w === ws) continue;
-      try { w.send(out); } catch {}
-    }
+    for (const [w] of this.live(a.room)) if (w !== ws) { try { w.send(out); } catch {} }
   }
 
   async webSocketClose(ws, code) {
@@ -116,7 +155,86 @@ export class Lobby {
     try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch {}
   }
 
-  async webSocketError(ws) {
-    this.leave(ws);
+  async webSocketError(ws) { this.leave(ws); }
+}
+
+// ===================== 관리자 (밴 목록 보관) =====================
+export class Admin {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.guard = new LoginGuard();
+    this.bans = null;
+  }
+
+  async loadBans() {
+    if (!this.bans) this.bans = [...(await this.ctx.storage.list({ prefix: 'ban:' })).values()];
+    return this.bans;
+  }
+
+  lobby(game) { return this.env.LOBBY.get(this.env.LOBBY.idFromName(game)); }
+
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === '/internal/check') {
+      const q = await req.json();
+      return json({ ban: findBan(await this.loadBans(), q) });
+    }
+    // ---- 관리자 인증 ----
+    const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+    const wait = this.guard.locked(ip);
+    if (wait) return json({ error: `비밀번호를 여러 번 틀려서 ${Math.ceil(wait / 60)}분 동안 잠겼어요.` }, 429);
+    const pass = req.headers.get('x-admin-pass') || '';
+    if (pass !== String(this.env.ADMIN_SECRET || this.env.ADMIN_PASSWORD || '0x00')) {
+      this.guard.fail(ip);
+      return json({ error: '비밀번호가 틀렸어요.' }, 401);
+    }
+    this.guard.ok(ip);
+    const path = url.pathname.replace('/api/admin/', '');
+    const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+
+    if (path === 'login') return json({ ok: true });
+
+    if (path === 'players') {
+      const all = await Promise.all(GAME_IDS.map(async (game) => {
+        try { return (await (await this.lobby(game).fetch('https://lobby/admin/list')).json()).map((p) => ({ game, ...p })); }
+        catch { return []; }
+      }));
+      return json({ players: all.flat() });
+    }
+
+    if (path === 'kick') {
+      const r = await this.lobby(cleanGame(body.game)).fetch('https://lobby/admin/kick', { method: 'POST', body: JSON.stringify({ id: body.id, by: 'admin', reason: String(body.reason || '').slice(0, 100) }) });
+      return json(await r.json());
+    }
+
+    if (path === 'ban') {
+      const game = cleanGame(body.game);
+      const list = await (await this.lobby(game).fetch('https://lobby/admin/list')).json();
+      const p = list.find((x) => x.id === body.id);
+      if (!p) return json({ error: '그 사람은 이미 나갔어요.' }, 404);
+      const ban = {
+        key: crypto.randomUUID().slice(0, 12), name: p.name, did: p.did, fp: p.fp, ip: p.ip,
+        ipBan: !!body.ipBan, strict: !!body.strict, reason: String(body.reason || '').slice(0, 100), at: Date.now(),
+      };
+      await this.ctx.storage.put('ban:' + ban.key, ban);
+      (await this.loadBans()).push(ban);
+      // 모든 게임에서 같은 기기·IP인 사람 내보내기
+      const kicked = await Promise.all(GAME_IDS.map(async (g) => {
+        try { return (await (await this.lobby(g).fetch('https://lobby/admin/kick-match', { method: 'POST', body: JSON.stringify({ ban }) })).json()).kicked; }
+        catch { return 0; }
+      }));
+      return json({ ok: true, ban, kicked: kicked.reduce((a, b) => a + b, 0) });
+    }
+
+    if (path === 'bans') return json({ bans: (await this.loadBans()).slice().sort((a, b) => b.at - a.at) });
+
+    if (path === 'unban') {
+      await this.ctx.storage.delete('ban:' + String(body.key || ''));
+      this.bans = (await this.loadBans()).filter((b) => b.key !== body.key);
+      return json({ ok: true });
+    }
+
+    return json({ error: 'not found' }, 404);
   }
 }

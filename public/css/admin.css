@@ -1,0 +1,37 @@
+/* 관리자 패널 */
+.admin-body { background: #241F45; }
+.adm-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--ink); color: #fff; border-bottom: 3px solid var(--tomato); }
+.adm-bar h1 { font-size: 24px; flex: 1; }
+.adm-home { color: var(--sun); font-weight: 700; text-decoration: none; }
+.adm-main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 20px; }
+.adm-login { max-width: 440px; margin: 40px auto 0; width: 100%; }
+.adm-login h2, .adm-panel h2 { font-size: 24px; margin-bottom: 12px; }
+.adm-login label, .adm-dlg label { display: block; font-weight: 700; margin: 10px 0 6px; }
+.adm-row { display: flex; gap: 10px; }
+.adm-row input, .adm-dlg input[type="text"], #ban-reason { flex: 1; min-width: 0; border: var(--line); border-radius: 12px; padding: 10px 14px; font: inherit; background: #fff; width: 100%; }
+.adm-err { color: var(--tomato); font-weight: 700; min-height: 1.4em; margin: 10px 0 0; }
+#dash { display: flex; flex-direction: column; gap: 20px; }
+#dash[hidden] { display: none; }
+.adm-stats { display: flex; flex-wrap: wrap; gap: 10px; }
+.adm-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.adm-check { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; margin: 10px 0 0; }
+.adm-check input { width: 18px; height: 18px; accent-color: var(--tomato); }
+.adm-tools .adm-check { margin: 0; }
+.adm-groups { display: flex; flex-direction: column; gap: 16px; }
+.adm-group { border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; background: #fff; }
+.adm-group h3 { font-size: 18px; padding: 8px 12px; background: var(--g); border-bottom: 2px solid var(--ink); }
+.adm-group h3 span { font-family: var(--body); font-size: 13px; font-weight: 700; margin-left: 6px; }
+.adm-table-wrap { overflow-x: auto; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.adm-table th { text-align: left; font-size: 12px; color: #6E6A80; padding: 8px 12px; border-bottom: 2px solid #EEE; white-space: nowrap; }
+.adm-table td { padding: 8px 12px; border-bottom: 1px solid #EEE; vertical-align: middle; white-space: nowrap; }
+.adm-table td .dot { display: inline-block; width: 14px; height: 14px; border-width: 2px; vertical-align: -2px; margin-right: 6px; }
+.adm-table em { font-style: normal; font-size: 11px; font-weight: 700; background: var(--sun); border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 6px; }
+.adm-table .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+.adm-acts { text-align: right; display: flex; gap: 6px; justify-content: flex-end; }
+.btn-small.adm-danger, .btn-big.adm-danger { background: var(--tomato); color: #fff; }
+.adm-empty { color: #6E6A80; margin: 6px 0; }
+.adm-help ul { margin: 0; padding-left: 1.2em; }
+.adm-help li { margin: 6px 0; }
+.adm-help p { color: #555; font-size: 14px; }
+.adm-dlg-title { font-size: 28px; margin-bottom: 8px; }

@@ -1,0 +1,161 @@
+// 관리자 패널: 비밀번호는 서버에서만 확인해요 (이 파일에는 비밀번호가 없어요)
+import { GAMES, gameById } from './catalog.js';
+import { esc } from './input.js';
+
+const $ = (s) => document.querySelector(s);
+let pass = '';
+try { pass = sessionStorage.getItem('arcade.admin') || ''; } catch {}
+let timer = null;
+let players = [];
+
+async function api(path, body) {
+  const r = await fetch('/api/admin/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'x-admin-pass': pass, ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json().catch(() => ({ error: '서버 응답을 읽지 못했어요.' }));
+  if (r.status === 401 || r.status === 429) { logout(data.error); throw new Error(data.error); }
+  if (!r.ok) throw new Error(data.error || '요청이 실패했어요.');
+  return data;
+}
+
+function toast(t) {
+  const b = $('.toast');
+  b.textContent = t; b.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { b.hidden = true; }, 2600);
+}
+
+function ago(ms) {
+  const s = Math.floor((Date.now() - ms) / 1000);
+  if (s < 60) return `${s}초 전`;
+  if (s < 3600) return `${Math.floor(s / 60)}분 전`;
+  return `${Math.floor(s / 3600)}시간 전`;
+}
+const date = (ms) => new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+// ---------- 로그인 ----------
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  pass = $('#pass').value;
+  $('#login-err').textContent = '';
+  try {
+    await api('login', {});
+    try { sessionStorage.setItem('arcade.admin', pass); } catch {}
+    showDash();
+  } catch (err) { $('#login-err').textContent = err.message; }
+});
+
+function logout(msg) {
+  pass = '';
+  try { sessionStorage.removeItem('arcade.admin'); } catch {}
+  clearInterval(timer);
+  $('#dash').hidden = true; $('#login').hidden = false; $('.adm-logout').hidden = true;
+  $('#login-err').textContent = msg || '';
+}
+$('.adm-logout').onclick = () => logout('로그아웃했어요.');
+
+function showDash() {
+  $('#login').hidden = true; $('#dash').hidden = false; $('.adm-logout').hidden = false;
+  load();
+  clearInterval(timer);
+  timer = setInterval(() => { if ($('#auto').checked && !$('#ban-dlg').open) load(); }, 5000);
+}
+
+// ---------- 목록 ----------
+async function load() {
+  try {
+    const [p, b] = await Promise.all([api('players'), api('bans')]);
+    players = p.players;
+    renderPlayers(players);
+    renderBans(b.bans);
+    const rooms = new Set(players.map((x) => x.game + '#' + x.room));
+    $('#stats').innerHTML = `<span class="chip big">접속 ${players.length}명</span><span class="chip big">열린 방 ${rooms.size}개</span><span class="chip big">차단 ${b.bans.length}건</span>`;
+  } catch (err) { toast(err.message); }
+}
+$('#refresh').onclick = load;
+
+function renderPlayers(list) {
+  if (!list.length) { $('#players').innerHTML = '<p class="adm-empty">지금은 아무도 없어요.</p>'; return; }
+  const groups = new Map();
+  for (const p of list) {
+    const k = p.game + '#' + p.room;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(p);
+  }
+  const order = GAMES.map((g) => g.id);
+  const keys = [...groups.keys()].sort((a, b) => order.indexOf(a.split('#')[0]) - order.indexOf(b.split('#')[0]) || +a.split('#')[1] - +b.split('#')[1]);
+  $('#players').innerHTML = keys.map((k) => {
+    const [game, room] = k.split('#');
+    const g = gameById(game) || { name: game, color: '#ccc' };
+    const ppl = groups.get(k).sort((a, b) => a.joinedAt - b.joinedAt);
+    return `<div class="adm-group" style="--g:${g.color}">
+      <h3>${esc(g.name)} <span>${room}번 방, ${ppl.length}명</span></h3>
+      <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>이름</th><th>들어온 때</th><th>IP</th><th>기기 지문</th><th></th></tr></thead><tbody>
+      ${ppl.map((p, i) => `<tr>
+        <td><span class="dot" style="--c:${esc(p.color)}"></span>${esc(p.name)}${i === 0 ? ' <em>방장</em>' : ''}</td>
+        <td>${ago(p.joinedAt)}</td>
+        <td class="mono">${esc(p.ip || '-')}</td>
+        <td class="mono" title="${esc(p.fp || '')}">${esc((p.fp || '-').slice(0, 8))}</td>
+        <td class="adm-acts"><button class="btn-small" data-kick="${esc(p.game)}|${esc(p.id)}">내보내기</button><button class="btn-small adm-danger" data-ban="${esc(p.game)}|${esc(p.id)}">차단</button></td>
+      </tr>`).join('')}
+      </tbody></table></div></div>`;
+  }).join('');
+}
+
+function renderBans(bans) {
+  if (!bans.length) { $('#bans').innerHTML = '<p class="adm-empty">차단된 기기가 없어요.</p>'; return; }
+  $('#bans').innerHTML = `<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>이름</th><th>사유</th><th>방식</th><th>차단한 때</th><th></th></tr></thead><tbody>
+    ${bans.map((b) => `<tr>
+      <td>${esc(b.name || '-')}</td>
+      <td>${esc(b.reason || '-')}</td>
+      <td>${['기기', b.ipBan ? 'IP' : '', b.strict ? '강하게' : ''].filter(Boolean).join(' + ')}</td>
+      <td>${date(b.at)}</td>
+      <td class="adm-acts"><button class="btn-small" data-unban="${esc(b.key)}">차단 해제</button></td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+// ---------- 내보내기 / 차단 / 해제 ----------
+document.addEventListener('click', async (e) => {
+  const k = e.target.closest('[data-kick]');
+  const b = e.target.closest('[data-ban]');
+  const u = e.target.closest('[data-unban]');
+  try {
+    if (k) {
+      const [game, id] = k.dataset.kick.split('|');
+      const r = await api('kick', { game, id });
+      toast(r.kicked ? '내보냈어요.' : '이미 나간 사람이에요.');
+      load();
+    } else if (b) {
+      const [game, id] = b.dataset.ban.split('|');
+      const p = players.find((x) => x.game === game && x.id === id);
+      openBan(game, id, p ? p.name : '');
+    } else if (u) {
+      await api('unban', { key: u.dataset.unban });
+      toast('차단을 풀었어요.');
+      load();
+    }
+  } catch (err) { toast(err.message); }
+});
+
+const dlg = $('#ban-dlg');
+let banTarget = null;
+function openBan(game, id, name) {
+  banTarget = { game, id };
+  $('#ban-who').textContent = `${name} 님을 차단해요. 지금 들어와 있는 모든 방에서 바로 나가게 되고, 다시 들어올 수 없어요.`;
+  $('#ban-reason').value = ''; $('#ban-ip').checked = false; $('#ban-strict').checked = false;
+  dlg.showModal();
+  $('#ban-reason').focus();
+}
+dlg.addEventListener('close', async () => {
+  if (dlg.returnValue !== 'ok' || !banTarget) return;
+  try {
+    const r = await api('ban', { ...banTarget, reason: $('#ban-reason').value.trim(), ipBan: $('#ban-ip').checked, strict: $('#ban-strict').checked });
+    toast(`차단했어요. ${r.kicked}명이 나갔어요.`);
+  } catch (err) { toast(err.message); }
+  banTarget = null;
+  load();
+});
+
+if (pass) api('login', {}).then(showDash).catch(() => {});

@@ -70,7 +70,7 @@ Cloudflare Worker가 대신 전달(중계)합니다. **전부 무료 플랜으�
 설치할 것 없이 Node.js만 있으면 됩니다.
 
 ```bash
-node dev-server.js
+node dev-server.mjs
 ```
 
 `http://localhost:8787` 을 열고, 다른 창(시크릿 창)에서도 열어 같은 게임을 누르면 같은 방에 들어가요.
@@ -83,7 +83,9 @@ node dev-server.js
 
 ```
 worker/index.js        Cloudflare Worker + 방 관리 Durable Object (방 배정, 시그널, 중계)
-dev-server.js          로컬 테스트 서버 (Worker와 같은 규칙, 의존성 없음)
+dev-server.mjs         로컬 테스트 서버 (Worker와 같은 규칙, 의존성 없음)
+worker/core.js         방 배정·방장·밴 판정 규칙 (Worker와 로컬 서버가 같이 씀)
+public/admin.html      관리자 패널
 public/index.html      첫 화면
 public/css/style.css   디자인
 public/js/net.js       WebRTC 연결 + 중계 자동 전환
@@ -100,3 +102,21 @@ public/js/games/       게임 24종 (arena.js는 움직이는 게임 공통 엔�
 
 게임 클래스가 구현하는 함수: `mount()`, `hostInit()`, `hostStart()`(선택), `hostTick(dt)`, `hostInput(id, 입력)`,
 `hostLeave(id)`, `hostSnapshot()`, `onState(s)`, `onEvent(e)`, `destroy()`.
+
+## 관리자 패널, 킥, 밴
+
+- **관리자 패널**: `https://내주소/admin.html` (처음 화면에는 링크가 없어요)
+- **비밀번호**: `0x00` (`wrangler.jsonc`의 `ADMIN_PASSWORD`). 비밀번호 확인은 서버에서만 해서 브라우저 코드에는 들어 있지 않아요.
+  - 이 저장소가 공개라서 `wrangler.jsonc`에 적힌 비밀번호는 누구나 볼 수 있어요. 바꾸려면 Cloudflare 대시보드 > Workers > urikiriacaid1 > Settings > Variables and Secrets 에서 `ADMIN_SECRET`이라는 Secret을 추가하세요. 그 값이 우선해요.
+  - 비밀번호를 5번 틀리면 그 IP는 10분 동안 잠겨요.
+- **패널에서 할 수 있는 것**: 모든 게임·방의 접속자 보기(이름, 들어온 때, IP, 기기 지문), 내보내기(킥), 차단(밴), 차단 목록과 해제
+- **방장 킥**: 대기실 참가자 목록에서 방장에게만 "내보내기" 버튼이 보여요. 두 번 눌러야 실행돼요. 내보내진 사람은 5분 동안 그 방에 다시 못 들어가요. 같은 게임의 다른 방에는 들어갈 수 있어요. 방장인지는 서버에서 다시 확인해요.
+- **하드웨어(기기) 밴**: 웹 브라우저는 진짜 하드웨어 번호를 읽을 수 없어서 세 가지를 함께 써요.
+  1. 기기 ID: 처음 접속할 때 서버가 만들어 주고 브라우저 저장소와 쿠키에 보관
+  2. 기기 지문: 화면, 그래픽카드, CPU 코어 수, 시간대, 캔버스 그리기 결과로 만든 값 (저장소를 지워도 같게 나옴)
+  3. IP 주소
+  - 기본 차단: 기기 ID가 같으면 막아요. 저장소를 지우고 같은 IP로 다시 오면 기기 지문으로 알아보고 막아요. 이건 차단한 뒤에 새로 생긴 기기 ID에만 적용돼서, 원래 같은 기종을 쓰던 다른 사람(예: 학교 크롬북)은 막히지 않아요.
+  - IP도 차단: 같은 인터넷 주소의 모든 사람을 막아요.
+  - 강하게 차단: IP가 달라도 기기 지문으로 막아요. 차단 뒤 처음 오는 같은 기종·브라우저 사용자도 막힐 수 있어요.
+  - 다른 브라우저나 시크릿 창+다른 와이파이를 쓰면 피할 수 있어요. 웹사이트가 할 수 있는 차단의 한계예요.
+- 로컬 서버에서는 밴 목록이 `.dev-bans.json` 파일에 저장돼요.

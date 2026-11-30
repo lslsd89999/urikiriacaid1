@@ -1,3 +1,4 @@
+import { saveDid } from './fp.js';
 // 네트워크 계층
 // - 서버(WebSocket): 방 배정, WebRTC 시그널 전달, P2P 실패 시 데이터 중계
 // - WebRTC DataChannel: 친구끼리 직접 연결 (빠름)
@@ -10,8 +11,8 @@ const ICE = [
 const P2P_TIMEOUT = 7000;
 
 export class Net {
-  constructor({ game, max, name, color, room, forceRelay }) {
-    this.opts = { game, max, name, color, room };
+  constructor({ game, max, name, color, room, forceRelay, did, fp }) {
+    this.opts = { game, max, name, color, room, did, fp };
     this.forceRelay = !!forceRelay;
     this.me = null;
     this.peers = new Map();
@@ -26,6 +27,7 @@ export class Net {
     return new Promise((resolve, reject) => {
       const q = new URLSearchParams({
         game: this.opts.game, max: String(this.opts.max), name: this.opts.name, color: this.opts.color,
+        did: this.opts.did || '', fp: this.opts.fp || '',
       });
       if (this.opts.room) q.set('room', String(this.opts.room));
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -35,9 +37,17 @@ export class Net {
       const fail = setTimeout(() => { if (!welcomed) { ws.close(); reject(new Error('timeout')); } }, 9000);
       ws.onmessage = (ev) => {
         let m; try { m = JSON.parse(ev.data); } catch { return; }
+        if (m.t === 'banned') {
+          welcomed = true; clearTimeout(fail); this.closed = true;
+          const err = new Error('banned'); err.banned = true; err.reason = m.reason || '';
+          reject(err);
+          return;
+        }
         if (m.t === 'welcome') {
           welcomed = true; clearTimeout(fail);
           this.me = m.me;
+          this.blockedRoom = m.blockedRoom || 0;
+          if (m.did) saveDid(m.did);
           for (const p of m.peers) this.addPeer(p, true);
           resolve(m.me);
           this.emit('peers');
@@ -60,9 +70,12 @@ export class Net {
     try { this.ws.close(); } catch {}
   }
 
+  kick(id) { this.wsSend({ t: 'kick', to: id }); }
+
   wsSend(obj) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(obj)); }
 
   onServer(m) {
+    if (m.t === 'kicked') { this.closed = true; this.emit('kicked', m.by, m.reason || ''); return; }
     if (m.t === 'peer-join') { this.addPeer(m.peer, false); this.emit('join', m.peer.id); this.emit('peers'); }
     else if (m.t === 'peer-leave') {
       const p = this.peers.get(m.id);

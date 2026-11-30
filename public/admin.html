@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>관리자 패널 | 우리끼리 오락실</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-body">
+<header class="adm-bar">
+  <a class="adm-home" href="./">우리끼리 오락실</a>
+  <h1>관리자 패널</h1>
+  <button class="btn-ghost adm-logout" type="button" hidden>로그아웃</button>
+</header>
+
+<main class="adm-main">
+  <section class="panel adm-login" id="login">
+    <h2>관리자 로그인</h2>
+    <form id="login-form">
+      <label for="pass">비밀번호</label>
+      <div class="adm-row"><input id="pass" type="password" autocomplete="current-password" required><button class="btn-big" type="submit">들어가기</button></div>
+      <p class="adm-err" id="login-err" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <div id="dash" hidden>
+    <div class="adm-stats" id="stats"></div>
+
+    <section class="panel adm-panel">
+      <div class="panel-head">
+        <h2>지금 접속 중인 사람</h2>
+        <div class="adm-tools">
+          <label class="adm-check"><input type="checkbox" id="auto" checked> 5초마다 새로고침</label>
+          <button class="btn-small" id="refresh" type="button">새로고침</button>
+        </div>
+      </div>
+      <div id="players" class="adm-groups"></div>
+    </section>
+
+    <section class="panel adm-panel">
+      <div class="panel-head"><h2>차단 목록</h2></div>
+      <div id="bans"></div>
+    </section>
+
+    <section class="panel adm-panel adm-help">
+      <h2>차단 방식 안내</h2>
+      <ul>
+        <li><b>기기 차단</b>(기본): 그 브라우저에 저장된 기기 ID로 막아요. 브라우저 저장소를 지우고 같은 와이파이로 다시 오면 기기 지문으로 알아보고 또 막아요. 원래부터 같은 기종을 쓰던 다른 사람은 막히지 않아요.</li>
+        <li><b>IP도 차단</b>: 같은 인터넷 주소면 모두 막아요. 학교, 회사, 같은 집 와이파이의 다른 사람도 같이 막혀요.</li>
+        <li><b>강하게 차단</b>: 저장소를 지우고 와이파이까지 바꿔서 와도 기기 지문으로 막아요. 다만 차단한 뒤에 처음 들어온 사람이 같은 기종·브라우저(특히 아이폰)를 쓰면 그 사람도 막힐 수 있어요.</li>
+        <li><b>내보내기(킥)</b>는 차단이 아니에요. 그 방에서 바로 나가게만 하고, 다시 들어올 수 있어요.</li>
+      </ul>
+      <p>웹 브라우저는 진짜 하드웨어 번호(기기 고유번호 등)를 읽을 수 없어서, 화면·그래픽카드·CPU 정보로 만든 기기 지문을 대신 써요.</p>
+    </section>
+  </div>
+</main>
+
+<dialog id="ban-dlg" class="rules adm-dlg">
+  <form method="dialog" id="ban-form">
+    <div class="rules-body">
+      <h2 class="adm-dlg-title">차단하기</h2>
+      <p id="ban-who"></p>
+      <label for="ban-reason">사유 (차단된 사람에게 보여요)</label>
+      <input id="ban-reason" maxlength="100" autocomplete="off" placeholder="예: 욕설, 방해">
+      <label class="adm-check"><input type="checkbox" id="ban-ip"> IP도 차단 (같은 와이파이 사람도 막혀요)</label>
+      <label class="adm-check"><input type="checkbox" id="ban-strict"> 강하게 차단 (와이파이를 바꿔도 막음, 처음 오는 같은 기종 사람이 막힐 수 있어요)</label>
+    </div>
+    <div class="rules-actions">
+      <button class="btn-big adm-danger" value="ok" type="submit">차단하기</button>
+      <button class="btn-ghost dark" value="cancel" type="submit" formnovalidate>취소</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" hidden></div>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>

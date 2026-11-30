@@ -361,7 +361,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; font-synt
 .d-form { display: flex; gap: 8px; }
 .d-form input, .l-form input { flex: 1; min-width: 0; border: var(--line); border-radius: 999px; padding: 8px 14px; font: inherit; background: #fff; }
 .d-form input:disabled { background: #EEE; }
-.d-mask { letter-spacing: .1em; }
+.d-mask { letter-spacing: .1em; white-space: pre; }
 
 /* ---------- 라이어 ---------- */
 .l-main { flex: 1; width: 100%; max-width: 820px; margin: 0 auto; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
@@ -512,3 +512,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; font-synt
   .genre-head h3 { font-size: 23px; }
   .genre.g-mp { padding: 14px 12px 18px; border-radius: 18px; }
 }
+.d-custom { margin-top: 16px; text-align: left; width: min(420px, 100%); margin-inline: auto; }
+.d-custom label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; text-align: center; }
+.d-custom-row { display: flex; gap: 8px; }
+.d-custom-row input { flex: 1; min-width: 0; border: var(--line); border-radius: 999px; padding: 8px 14px; font: inherit; background: #fff; }

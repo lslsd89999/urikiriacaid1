@@ -16,7 +16,7 @@ const WORDS = ('사과 바나나 수박 포도 딸기 당근 옥수수 버섯 �
 const COLORS = ['#1A1633', '#FFFFFF', '#FF5A3C', '#FF8A1F', '#FFC21A', '#3FAE4A', '#4FB3FF', '#2440CF', '#9A6BFF', '#FF6FB5', '#8A5A3A', '#9E9AB0'];
 const SIZES = [4, 10, 24];
 const CW = 1000, CH = 750;
-const DRAW_TIME = 70, PICK_TIME = 12;
+const DRAW_TIME = 70, PICK_TIME = 20;
 
 const norm = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
 
@@ -62,7 +62,7 @@ export default class Draw {
 
   mask() {
     const h = this.H;
-    return [...h.word].map((ch, i) => (h.hints.includes(i) ? ch : '○')).join(' ');
+    return [...h.word].map((ch, i) => (ch === ' ' ? ' ' : h.hints.includes(i) ? ch : '○')).join(' ');
   }
 
   hostInput(id, i) {
@@ -70,6 +70,10 @@ export default class Draw {
     if (!h || !i || !h.drawer) return;
     if (id === h.drawer) {
       if (h.phase === 'pick' && typeof i.pick === 'number' && h.choices[i.pick]) this.hostPick(h.choices[i.pick]);
+      else if (h.phase === 'pick' && typeof i.custom === 'string') {
+        const w = i.custom.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+        if (w) this.hostPick(w);
+      }
       else if (h.phase === 'draw' && i.s) {
         if (h.strokes.length < 4000) h.strokes.push(i.s);
         this.api.event({ k: 'ink', s: i.s });
@@ -101,10 +105,11 @@ export default class Draw {
     h.timer -= dt;
     if (h.phase === 'pick' && h.timer <= 0) this.hostPick(h.choices[0]);
     else if (h.phase === 'draw') {
-      const len = [...h.word].length;
+      const chars = [...h.word];
+      const len = chars.filter((ch) => ch !== ' ').length;
       const want = h.timer < DRAW_TIME * 0.25 ? 2 : h.timer < DRAW_TIME * 0.5 ? 1 : 0;
       if (len >= 2 && h.hints.length < Math.min(want, len - 1)) {
-        const free = [...Array(len).keys()].filter((k) => !h.hints.includes(k));
+        const free = [...chars.keys()].filter((k) => chars[k] !== ' ' && !h.hints.includes(k));
         h.hints.push(free[Math.floor(Math.random() * free.length)]);
         this.api.event({ k: 'hint', mask: this.mask() });
       }
@@ -287,7 +292,11 @@ export default class Draw {
         break;
       case 'reveal':
         v.phase = 'reveal'; v.word = e.word; v.got = e.got; this.pts = e.pts;
-        this.log(`정답은 <b>${esc(e.word)}</b>였어요.`, 'sys');
+        {
+          const last = e.word.charCodeAt(e.word.length - 1);
+          const batchim = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 !== 0;
+          this.log(`정답은 <b>${esc(e.word)}</b>${batchim ? '이었어요' : '였어요'}.`, 'sys');
+        }
         break;
       default: break;
     }
@@ -323,13 +332,29 @@ export default class Draw {
     this.$('.d-tools').hidden = !isDrawer || v.phase !== 'draw';
     this.cv.classList.toggle('can', this.canDraw());
     const cover = this.$('.d-cover');
-    if (v.phase === 'pick') {
-      cover.hidden = false;
-      if (isDrawer && v.choices) {
-        cover.innerHTML = `<div class="d-pick"><h3>무엇을 그릴까요?</h3><div>${v.choices.map((w, i) => `<button type="button" class="btn-big" data-pick="${i}">${esc(w)}</button>`).join('')}</div><p>글자나 숫자는 쓰면 안 돼요.</p></div>`;
-        cover.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { this.api.input({ pick: +b.dataset.pick }); cover.innerHTML = '<div class="d-pick"><h3>준비 중…</h3></div>'; }; });
-      } else if (!isDrawer) cover.innerHTML = `<div class="d-pick"><h3>${esc(this.api.name(v.drawer))} 님이 제시어를 고르고 있어요</h3></div>`;
-    } else cover.hidden = true;
+    const coverKey = v.phase === 'pick' ? `${v.turn}|${v.drawer}|${isDrawer && v.choices ? v.choices.join(',') : ''}` : '';
+    if (coverKey !== this.coverKey) {
+      this.coverKey = coverKey;
+      if (v.phase === 'pick') {
+        cover.hidden = false;
+        const done = () => { cover.innerHTML = '<div class="d-pick"><h3>준비 중…</h3></div>'; };
+        if (isDrawer && v.choices) {
+          cover.innerHTML = `<div class="d-pick"><h3>무엇을 그릴까요?</h3>
+            <div>${v.choices.map((w, i) => `<button type="button" class="btn-big" data-pick="${i}">${esc(w)}</button>`).join('')}</div>
+            <form class="d-custom"><label for="d-custom-in">아니면 제시어를 직접 정해요</label>
+              <div class="d-custom-row"><input id="d-custom-in" maxlength="12" autocomplete="off" placeholder="예: 우리 담임 선생님"><button class="btn-small" type="submit">이걸로 할래요</button></div></form>
+            <p>글자나 숫자는 그리면 안 돼요. 20초 안에 안 고르면 첫 번째 제시어로 정해져요.</p></div>`;
+          cover.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { this.api.input({ pick: +b.dataset.pick }); done(); }; });
+          cover.querySelector('.d-custom').onsubmit = (e) => {
+            e.preventDefault();
+            const w = cover.querySelector('#d-custom-in').value.trim();
+            if (!w) { cover.querySelector('#d-custom-in').focus(); return; }
+            this.api.input({ custom: w }); done();
+          };
+        } else if (!isDrawer) cover.innerHTML = `<div class="d-pick"><h3>${esc(this.api.name(v.drawer))} 님이 제시어를 고르고 있어요</h3></div>`;
+        else cover.innerHTML = '';
+      } else cover.hidden = true;
+    }
     const form = this.$('.d-form input');
     const guessed = v.got.includes(me);
     const canGuess = this.api.isPlayer(me) && !isDrawer && !guessed;

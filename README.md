@@ -106,7 +106,7 @@ public/js/games/       게임 24종 (arena.js는 움직이는 게임 공통 엔�
 ## 관리자 패널, 킥, 밴
 
 - **관리자 패널**: `https://내주소/admin.html` (처음 화면에는 링크가 없어요)
-- **비밀번호**: `0x00` (`wrangler.jsonc`의 `ADMIN_PASSWORD`). 비밀번호 확인은 서버에서만 해서 브라우저 코드에는 들어 있지 않아요.
+- **비밀번호**:  (`wrangler.jsonc`의 `ADMIN_PASSWORD`). 비밀번호 확인은 서버에서만 해서 브라우저 코드에는 들어 있지 않아요.
   - 이 저장소가 공개라서 `wrangler.jsonc`에 적힌 비밀번호는 누구나 볼 수 있어요. 바꾸려면 Cloudflare 대시보드 > Workers > urikiriacaid1 > Settings > Variables and Secrets 에서 `ADMIN_SECRET`이라는 Secret을 추가하세요. 그 값이 우선해요.
   - 비밀번호를 5번 틀리면 그 IP는 10분 동안 잠겨요.
 - **패널에서 할 수 있는 것**: 모든 게임·방의 접속자 보기(이름, 들어온 때, IP, 기기 지문), 내보내기(킥), 차단(밴), 차단 목록과 해제

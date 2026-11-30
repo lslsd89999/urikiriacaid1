@@ -523,3 +523,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; font-synt
 .kick-btn.armed { background: var(--tomato); color: #fff; }
 .fatal.banned { border-top: 14px solid var(--tomato); }
 .fatal .hint { color: #555; font-size: 14px; }
+.players li.arming { flex-wrap: wrap; background: #FFF1EC; }
+.kick-form { flex-basis: 100%; display: flex; gap: 6px; margin-top: 6px; }
+.kick-form input { flex: 1; min-width: 0; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 14px; background: #fff; }
+.kick-form .kick-btn { margin: 0; }

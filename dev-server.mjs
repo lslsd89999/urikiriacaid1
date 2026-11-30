@@ -180,7 +180,7 @@ server.on('upgrade', (req, socket) => {
         if (!blocks.has(k)) blocks.set(k, new Map());
         blocks.get(k).set(ws.info.room, Date.now() + KICK_BLOCK_MS);
       }
-      kick(target, 'host', '');
+      kick(target, 'host', String(m.reason || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60));
       return;
     }
     if (m.t !== 'signal' && m.t !== 'relay') return;

@@ -59,7 +59,7 @@ function showDash() {
   $('#login').hidden = true; $('#dash').hidden = false; $('.adm-logout').hidden = false;
   load();
   clearInterval(timer);
-  timer = setInterval(() => { if ($('#auto').checked && !$('#ban-dlg').open) load(); }, 5000);
+  timer = setInterval(() => { if ($('#auto').checked && !$('#ban-dlg').open && !$('#kick-dlg').open) load(); }, 5000);
 }
 
 // ---------- 목록 ----------
@@ -124,9 +124,12 @@ document.addEventListener('click', async (e) => {
   try {
     if (k) {
       const [game, id] = k.dataset.kick.split('|');
-      const r = await api('kick', { game, id });
-      toast(r.kicked ? '내보냈어요.' : '이미 나간 사람이에요.');
-      load();
+      const p = players.find((x) => x.game === game && x.id === id);
+      kickTarget = { game, id };
+      $('#kick-who').textContent = `${p ? p.name : ''} 님을 지금 방에서 내보내요. 차단이 아니라서 다시 들어올 수 있어요.`;
+      $('#kick-reason').value = '';
+      kickDlg.showModal();
+      $('#kick-reason').focus();
     } else if (b) {
       const [game, id] = b.dataset.ban.split('|');
       const p = players.find((x) => x.game === game && x.id === id);
@@ -137,6 +140,18 @@ document.addEventListener('click', async (e) => {
       load();
     }
   } catch (err) { toast(err.message); }
+});
+
+const kickDlg = $('#kick-dlg');
+let kickTarget = null;
+kickDlg.addEventListener('close', async () => {
+  if (kickDlg.returnValue !== 'ok' || !kickTarget) { kickTarget = null; return; }
+  try {
+    const r = await api('kick', { ...kickTarget, reason: $('#kick-reason').value.trim() });
+    toast(r.kicked ? '내보냈어요.' : '이미 나간 사람이에요.');
+  } catch (err) { toast(err.message); }
+  kickTarget = null;
+  load();
 });
 
 const dlg = $('#ban-dlg');

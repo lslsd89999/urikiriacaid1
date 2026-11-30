@@ -78,6 +78,21 @@
   </form>
 </dialog>
 
+<dialog id="kick-dlg" class="rules adm-dlg">
+  <form method="dialog" id="kick-form">
+    <div class="rules-body">
+      <h2 class="adm-dlg-title">내보내기</h2>
+      <p id="kick-who"></p>
+      <label for="kick-reason">사유 (내보내진 사람에게 보여요, 안 써도 돼요)</label>
+      <input id="kick-reason" maxlength="100" autocomplete="off" placeholder="예: 게임 방해, 닉네임 바꿔 주세요">
+    </div>
+    <div class="rules-actions">
+      <button class="btn-big" value="ok" type="submit">내보내기</button>
+      <button class="btn-ghost dark" value="cancel" type="submit" formnovalidate>취소</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast" hidden></div>
 <script type="module" src="js/admin.js"></script>
 </body>

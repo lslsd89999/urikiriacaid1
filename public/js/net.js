@@ -70,7 +70,7 @@ export class Net {
     try { this.ws.close(); } catch {}
   }
 
-  kick(id) { this.wsSend({ t: 'kick', to: id }); }
+  kick(id, reason) { this.wsSend({ t: 'kick', to: id, reason: String(reason || '').slice(0, 60) }); }
 
   wsSend(obj) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(obj)); }
 

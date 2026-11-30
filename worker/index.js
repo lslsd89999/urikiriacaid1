@@ -124,7 +124,7 @@ export class Lobby {
         if (!this.blocks.has(tb.did)) this.blocks.set(tb.did, new Map());
         this.blocks.get(tb.did).set(a.room, Date.now() + KICK_BLOCK_MS);
       }
-      this.kick(tw, 'host', '');
+      this.kick(tw, 'host', String(m.reason || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60));
       return;
     }
     if (m.t !== 'signal' && m.t !== 'relay') return;

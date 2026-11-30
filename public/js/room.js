@@ -476,29 +476,42 @@ export class Room {
     const host = this.hostId();
     const list = this.everyone();
     this.root.querySelector('.count').textContent = `${list.length}/${this.meta.max}`;
+    if (this.kickArm && !this.isHost) this.kickArm = null;
+    if (this.kickArm && !list.some((p) => p.id === this.kickArm)) this.kickArm = null;
+    // 사유를 쓰는 중에는 목록을 다시 그리지 않아요 (글자가 지워지지 않게)
+    const open = ul.querySelector('.kick-form');
+    if (this.kickArm && open && open.dataset.for === this.kickArm && open.dataset.n === String(list.length)) return;
     ul.innerHTML = list.map((p) => {
       const peer = this.net && this.net.peers.get(p.id);
       const link = p.id === this.me ? '나' : peer ? (peer.mode === 'p2p' ? '직접 연결' : peer.mode === 'relay' ? '서버 중계' : '연결 중') : '';
       const wins = this.R.wins[p.id] ? `<span class="wins">${this.R.wins[p.id]}승</span>` : '';
-      const kick = this.isHost && p.id !== this.me
-        ? `<button type="button" class="kick-btn ${this.kickArm === p.id ? 'armed' : ''}" data-kick="${p.id}">${this.kickArm === p.id ? '정말 내보내기' : '내보내기'}</button>` : '';
-      return `<li style="--c:${this.colorOf(p.id)}"><span class="dot"></span><span class="pname">${esc(p.name)}</span>${p.id === host ? CROWN : ''}${wins}<span class="plink">${link}</span>${kick}</li>`;
+      const armed = this.kickArm === p.id;
+      const kick = this.isHost && p.id !== this.me && !armed ? `<button type="button" class="kick-btn" data-kick="${p.id}">내보내기</button>` : '';
+      const form = armed ? `<form class="kick-form" data-for="${p.id}" data-n="${list.length}">
+          <input maxlength="60" autocomplete="off" placeholder="내보내는 사유 (선택, 상대에게 보여요)" aria-label="내보내는 사유" value="${esc(this.kickReason || '')}">
+          <button type="submit" class="kick-btn armed">내보내기</button><button type="button" class="kick-btn" data-kickcancel>취소</button></form>` : '';
+      return `<li style="--c:${this.colorOf(p.id)}" class="${armed ? 'arming' : ''}"><span class="dot"></span><span class="pname">${esc(p.name)}</span>${p.id === host ? CROWN : ''}${wins}<span class="plink">${link}</span>${kick}${form}</li>`;
     }).join('');
+    const f = ul.querySelector('.kick-form input');
+    if (f) { f.focus({ preventScroll: true }); f.oninput = () => { this.kickReason = f.value; }; }
     if (!ul.dataset.bound) {
       ul.dataset.bound = '1';
       ul.addEventListener('click', (e) => {
+        if (!this.isHost) return;
         const b = e.target.closest('[data-kick]');
-        if (!b || !this.isHost) return;
-        const id = b.dataset.kick;
-        if (this.kickArm === id) {
-          this.kickArm = null;
-          this.net.kick(id);
-          this.toast(`${this.nameOf(id)} 님을 내보냈어요`);
-        } else {
-          this.kickArm = id;
-          clearTimeout(this.kickT);
-          this.kickT = setTimeout(() => { this.kickArm = null; this.renderPlayers(); }, 3000);
-        }
+        if (b) { this.kickArm = b.dataset.kick; this.kickReason = ''; this.renderPlayers(); return; }
+        if (e.target.closest('[data-kickcancel]')) { this.kickArm = null; this.renderPlayers(); }
+      });
+      ul.addEventListener('submit', (e) => {
+        const form = e.target.closest('.kick-form');
+        if (!form) return;
+        e.preventDefault();
+        const id = form.dataset.for;
+        if (!this.isHost || id !== this.kickArm) return;
+        const reason = form.querySelector('input').value.trim().slice(0, 60);
+        this.net.kick(id, reason);
+        this.toast(`${this.nameOf(id)} 님을 내보냈어요`);
+        this.kickArm = null; this.kickReason = '';
         this.renderPlayers();
       });
     }

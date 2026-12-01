@@ -11,6 +11,7 @@ const ICE = [
 const P2P_TIMEOUT = 7000;
 
 export class Net {
+  static lag = Math.max(0, Math.min(1000, parseInt(new URLSearchParams(location.search).get('lag') || '0', 10) || 0));
   constructor({ game, max, name, color, room, forceRelay, did, fp }) {
     this.opts = { game, max, name, color, room, did, fp };
     this.forceRelay = !!forceRelay;
@@ -21,7 +22,15 @@ export class Net {
   }
 
   on(ev, fn) { (this.handlers[ev] ||= []).push(fn); }
-  emit(ev, ...a) { (this.handlers[ev] || []).forEach((f) => { try { f(...a); } catch (e) { console.error(e); } }); }
+  emit(ev, ...a) {
+    if (ev === 'message' && Net.lag) {
+      const d = Net.lag * (0.6 + Math.random() * 0.8);
+      setTimeout(() => this.emitNow(ev, ...a), d);
+      return;
+    }
+    this.emitNow(ev, ...a);
+  }
+  emitNow(ev, ...a) { (this.handlers[ev] || []).forEach((f) => { try { f(...a); } catch (e) { console.error(e); } }); }
 
   connect() {
     return new Promise((resolve, reject) => {

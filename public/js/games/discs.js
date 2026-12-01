@@ -7,7 +7,7 @@ const PILLARS = [[360, 260, 34], [840, 260, 34], [360, 540, 34], [840, 540, 34]]
 
 export default class Discs extends Arena {
   constructor(api) {
-    super(api, { duration: 0, obstacles: false, floor: '#E4E0F2', speed: 285, accel: 12, dash: 2.4, dashCd: 2.6, actionLabel: '원반 발사' });
+    super(api, { duration: 0, obstacles: false, floor: '#E4E0F2', speed: 285, accel: 12, dash: 2.4, dashCd: 2.6, actionLabel: '원반 발사', predictDash: false });
   }
 
   spawnSpots(n) {

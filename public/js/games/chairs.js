@@ -6,7 +6,7 @@ const MELODY = [4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 4, 2, 2, -1, 4, 4, 5, 7, 7, 
 
 export default class Chairs extends Arena {
   constructor(api) {
-    super(api, { duration: 0, obstacles: false, bounce: 0.95, speed: 300, accel: 10, dash: 2.4, dashCd: 2.5, actionLabel: '밀치기' });
+    super(api, { duration: 0, obstacles: false, bounce: 0.95, speed: 300, accel: 10, dash: 2.4, dashCd: 2.5, actionLabel: '밀치기', predict: false });
     this.note = 0;
     this.nextNote = 0;
   }

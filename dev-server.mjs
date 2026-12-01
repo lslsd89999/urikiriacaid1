@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './worker/core.js';
+import { CHAT_KEEP, cleanChat, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './worker/core.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT || '8787', 10);
@@ -72,6 +72,7 @@ async function admin(req, res, url) {
     for (const q of all()) if (findBan([ban], q)) { kick(q.ws, 'ban', ban.reason); n++; }
     return sendJson(res, { ok: true, ban, kicked: n });
   }
+  if (p === 'chat-clear') { chatLog.length = 0; chatCast({ t: 'clear' }); return sendJson(res, { ok: true }); }
   if (p === 'bans') return sendJson(res, { bans: bans.slice().sort((a, b) => b.at - a.at) });
   if (p === 'unban') { bans = bans.filter((b) => b.key !== body.key); saveBans(); return sendJson(res, { ok: true }); }
   return sendJson(res, { error: 'not found' }, 404);
@@ -134,8 +135,39 @@ function wsAccept(req, socket) {
   return ws;
 }
 
+// ---------- 전체 채팅 ----------
+const chatLog = [];
+const chatters = new Set();
+const chatCast = (obj) => { const s = JSON.stringify(obj); for (const w of chatters) w.send(s); };
+function chatConnect(req, socket, url) {
+  const did = cleanId(url.searchParams.get('did')), fp = cleanId(url.searchParams.get('fp')), ip = ipOf(req);
+  const ws = wsAccept(req, socket);
+  const ban = findBan(bans, { did, fp, ip });
+  if (ban) { ws.send(JSON.stringify({ t: 'banned', reason: ban.reason || '' })); setTimeout(() => ws.close(), 50); return; }
+  ws.chat = { id: crypto.randomUUID().slice(0, 8), times: [] };
+  chatters.add(ws);
+  ws.send(JSON.stringify({ t: 'hello', you: ws.chat.id, log: chatLog, online: chatters.size }));
+  chatCast({ t: 'online', n: chatters.size });
+  ws.onmessage = (raw) => {
+    if (raw.length > 2000) return;
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (m.t === 'ping') { ws.send('{"t":"pong"}'); return; }
+    if (m.t !== 'say') return;
+    const text = cleanChat(m.text);
+    if (!text) return;
+    const rl = chatAllowed(ws.chat.times, Date.now());
+    ws.chat.times = rl.times;
+    if (!rl.ok) { ws.send('{"t":"slow"}'); return; }
+    const msg = { name: cleanName(m.name), color: cleanColor(m.color), text, at: Date.now(), from: ws.chat.id };
+    chatLog.push(msg); while (chatLog.length > CHAT_KEEP) chatLog.shift();
+    chatCast({ t: 'msg', m: msg });
+  };
+  ws.onclose = () => { chatters.delete(ws); chatCast({ t: 'online', n: chatters.size }); };
+}
+
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/chat') { chatConnect(req, socket, url); return; }
   if (url.pathname !== '/ws') { socket.destroy(); return; }
   const game = cleanGame(url.searchParams.get('game'));
   if (!game) { socket.destroy(); return; }

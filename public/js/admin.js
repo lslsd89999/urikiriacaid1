@@ -74,6 +74,12 @@ async function load() {
   } catch (err) { toast(err.message); }
 }
 $('#refresh').onclick = load;
+$('#chat-clear').onclick = async () => {
+  const b = $('#chat-clear');
+  if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = '정말 모두 지우기'; setTimeout(() => { delete b.dataset.arm; b.textContent = '채팅 모두 지우기'; }, 3000); return; }
+  delete b.dataset.arm; b.textContent = '채팅 모두 지우기';
+  try { await api('chat-clear', {}); toast('전체 채팅을 비웠어요.'); } catch (err) { toast(err.message); }
+};
 
 function renderPlayers(list) {
   if (!list.length) { $('#players').innerHTML = '<p class="adm-empty">지금은 아무도 없어요.</p>'; return; }

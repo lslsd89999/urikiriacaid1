@@ -44,7 +44,7 @@ export default class Soccer extends Arena {
   rules(dt) {
     if (this.pause > 0) {
       this.pause -= dt;
-      for (const p of this.ps.values()) { p.vx = 0; p.vy = 0; const s = this.kickoffSpot(p.id); p.x = s.x; p.y = s.y; }
+      for (const p of this.ps.values()) { p.vx = 0; p.vy = 0; p.frozen = 0.1; const s = this.kickoffSpot(p.id); p.x = s.x; p.y = s.y; }
       if (this.timeLeft <= 0) this.end();
       return;
     }

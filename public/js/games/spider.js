@@ -5,7 +5,7 @@ const FLY_V = 820, FLY_T = 0.55, CRAWL_V = 250;
 
 export default class Spider extends Arena {
   constructor(api) {
-    super(api, { duration: 0, floor: '#D6E4D2', obstacleColor: '#FFFDF6', speed: 275, accel: 11, dash: 0.01, dashCd: 0.6, actionLabel: '던지기' });
+    super(api, { duration: 0, floor: '#D6E4D2', obstacleColor: '#FFFDF6', speed: 275, accel: 11, dash: 0.01, dashCd: 0.6, actionLabel: '던지기', predictDash: false });
   }
 
   setup() {

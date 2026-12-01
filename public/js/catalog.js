@@ -26,6 +26,7 @@ const ICONS = {
   sniper: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="none" stroke="#1A1633" stroke-width="5"/><path d="M32 4v14M32 46v14M4 32h14M46 32h14" stroke="#1A1633" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="8" fill="#4FB3FF" ${S}/></svg>`,
   discs: `<svg viewBox="0 0 64 64"><g ${S}><path d="M32 10l4 6 7-2 1 7 7 2-3 7 5 5-6 4 2 7-7 1-1 7-7-3-4 6-4-6-7 3-1-7-7-1 2-7-6-4 5-5-3-7 7-2 1-7 7 2z" fill="#C9C6D6"/><circle cx="32" cy="34" r="6" fill="#fff"/></g><path d="M52 8l8 -4M54 14l8 0" stroke="#FF5A3C" stroke-width="3" stroke-linecap="round"/></svg>`,
   spider: `<svg viewBox="0 0 64 64"><g stroke="#1A1633" stroke-width="4" stroke-linecap="round" fill="none"><path d="M32 34L14 22 6 30M32 34L12 34 4 44M32 34L14 46 10 58M32 34L50 22 58 30M32 34L52 34 60 44M32 34L50 46 54 58"/></g><circle cx="32" cy="34" r="13" fill="#3A355A" ${S}/><circle cx="32" cy="34" r="7" fill="#8EDB3B"/></svg>`,
+  chess: `<svg viewBox="0 0 64 64"><g stroke="#1A1633" stroke-width="3" stroke-linejoin="round"><path d="M20 10v10M15 14h10" fill="none"/><path d="M12 46c-5-9 1-18 8-18s13 9 8 18z" fill="#fff"/><path d="M8 56v-4q0-4 4-4h16q4 0 4 4v4z" fill="#fff"/><path d="M36 46c1-7 7-9 8-14l-4 3c-2 1-4 0-4.5-1.5-.5-2 .5-3.5 2.5-5l5-4-1-3c4-.5 8 1 10 4.5 3.5 6 4.5 12 4.5 20z" fill="#2B2640"/><path d="M34 56v-4q0-4 4-4h16q4 0 4 4v4z" fill="#2B2640"/></g></svg>`,
 };
 
 export const GAMES = [
@@ -149,6 +150,11 @@ export const GAMES = [
     short: '나에게 붙은 거미 로봇을 시간 안에 친구에게 던져요.',
     rules: ['거미 로봇이 누군가에게 달라붙어요. 로봇의 숫자가 0이 되면 붙어 있는 사람이 탈락해요.', '던지기 버튼(스페이스)을 누르면 바라보는 쪽으로 로봇을 던져요. 맞은 사람에게 붙어요.', '빗나가면 바닥에 떨어진 로봇이 가장 가까운 사람에게 기어가요. 던진 사람에게는 1초 동안 안 와요.', '라운드마다 한 명씩 탈락하고, 마지막까지 남은 사람이 승리!'],
   },
+  {
+    id: 'chess', name: '체스', genre: 'brain', color: '#C9A27A', min: 2, max: 8, time: '한 사람당 5분', ctrl: 'chess',
+    short: '진짜 체스 규칙 그대로. 상대 킹을 체크메이트하면 승리.',
+    rules: ['말을 누르면 갈 수 있는 칸이 점으로 보여요. 그 칸을 누르면 움직여요. 백이 먼저 둬요.', '캐슬링, 앙파상, 폰 승진(퀸·룩·비숍·나이트 중 선택)까지 모두 돼요.', '각자 5분, 한 수 둘 때마다 3초가 늘어나요. 시간이 다 되면 져요.', '무승부 제안과 기권 버튼이 있어요. 3명 이상이면 이긴 사람이 남고 다음 사람이 도전해요.'],
+  },
 ];
 
 export const CTRL_TEXT = {
@@ -159,6 +165,7 @@ export const CTRL_TEXT = {
   chat: '채팅으로 힌트를 쓰고, 버튼으로 투표해요.',
   tap: '버튼이나 화면을 눌러요. 키보드는 스페이스.',
   board: '바둑판의 원하는 칸을 눌러 돌을 놓아요.',
+  chess: '움직일 말을 누르고, 점이 찍힌 칸을 눌러요. 화면을 누르거나 클릭으로만 해요.',
   sniper: '달리는 사람: 방향키나 WASD로 이동, 스페이스로 대시. 저격수: 화면을 누르면 그곳으로 물풍선 발사(방향키로 조준하고 스페이스로 발사도 돼요).',
   discs: '방향키나 WASD로 이동, 스페이스로 원반 발사. 폰은 조이스틱과 발사 버튼.',
   throw: '방향키나 WASD로 이동, 스페이스로 던지기. 폰은 조이스틱과 던지기 버튼.',

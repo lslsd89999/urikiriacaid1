@@ -2,7 +2,7 @@
 // 1) public/ 폴더의 정적 파일 서비스
 // 2) /ws : 게임별 Durable Object(Lobby)로 연결 → 방 배정, WebRTC 시그널, P2P가 막히면 중계(프록시)
 // 3) /api/admin/* : 관리자 Durable Object(Admin) → 접속자 목록, 킥, 밴(기기·IP), 밴 해제
-import { GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './core.js';
+import { CHAT_KEEP, cleanChat, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './core.js';
 
 const MAX_MSG = 64 * 1024;
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -15,6 +15,10 @@ export default {
       const game = cleanGame(url.searchParams.get('game'));
       if (!game) return new Response('game 값이 없어요', { status: 400 });
       return env.LOBBY.get(env.LOBBY.idFromName(game)).fetch(req);
+    }
+    if (url.pathname === '/chat') {
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket 연결만 받아요', { status: 426 });
+      return env.CHAT.get(env.CHAT.idFromName('hall')).fetch(req);
     }
     if (url.pathname.startsWith('/api/admin/')) {
       return env.ADMIN.get(env.ADMIN.idFromName('admin')).fetch(req);
@@ -227,6 +231,11 @@ export class Admin {
       return json({ ok: true, ban, kicked: kicked.reduce((a, b) => a + b, 0) });
     }
 
+    if (path === 'chat-clear') {
+      await this.env.CHAT.get(this.env.CHAT.idFromName('hall')).fetch('https://chat/admin/clear', { method: 'POST' });
+      return json({ ok: true });
+    }
+
     if (path === 'bans') return json({ bans: (await this.loadBans()).slice().sort((a, b) => b.at - a.at) });
 
     if (path === 'unban') {
@@ -237,4 +246,81 @@ export class Admin {
 
     return json({ error: 'not found' }, 404);
   }
+}
+
+// ===================== 처음 화면 전체 채팅 =====================
+export class ChatHub {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.log = null;
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
+  }
+
+  async history() {
+    if (!this.log) this.log = (await this.ctx.storage.get('log')) || [];
+    return this.log;
+  }
+
+  live() { return this.ctx.getWebSockets().filter((w) => { try { const a = w.deserializeAttachment(); return a && !a.left; } catch { return false; } }); }
+
+  broadcast(obj) { const s = JSON.stringify(obj); for (const w of this.live()) { try { w.send(s); } catch {} } }
+
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === '/admin/clear') {
+      this.log = [];
+      await this.ctx.storage.put('log', []);
+      this.broadcast({ t: 'clear' });
+      return json({ ok: true });
+    }
+    const did = cleanId(url.searchParams.get('did')), fp = cleanId(url.searchParams.get('fp'));
+    const ip = req.headers.get('CF-Connecting-IP') || '';
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    let ban = null;
+    try {
+      const r = await this.env.ADMIN.get(this.env.ADMIN.idFromName('admin')).fetch('https://admin/internal/check', { method: 'POST', body: JSON.stringify({ did, fp, ip }) });
+      ban = (await r.json()).ban;
+    } catch {}
+    if (ban) {
+      server.accept();
+      server.send(JSON.stringify({ t: 'banned', reason: ban.reason || '' }));
+      server.close(4003, 'banned');
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    this.ctx.acceptWebSocket(server);
+    const id = crypto.randomUUID().slice(0, 8);
+    server.serializeAttachment({ id, did, fp, ip, times: [] });
+    server.send(JSON.stringify({ t: 'hello', you: id, log: await this.history(), online: this.live().length }));
+    this.broadcast({ t: 'online', n: this.live().length });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 2000) return;
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (m.t !== 'say') return;
+    const a = ws.deserializeAttachment();
+    const text = cleanChat(m.text);
+    if (!text) return;
+    const now = Date.now();
+    const rl = chatAllowed(a.times, now);
+    a.times = rl.times;
+    ws.serializeAttachment(a);
+    if (!rl.ok) { ws.send(JSON.stringify({ t: 'slow' })); return; }
+    const msg = { name: cleanName(m.name), color: cleanColor(m.color), text, at: now, from: a.id };
+    const log = await this.history();
+    log.push(msg);
+    while (log.length > CHAT_KEEP) log.shift();
+    await this.ctx.storage.put('log', log);
+    this.broadcast({ t: 'msg', m: msg });
+  }
+
+  bye(ws) {
+    try { const a = ws.deserializeAttachment(); if (a.left) return; a.left = true; ws.serializeAttachment(a); } catch {}
+    this.broadcast({ t: 'online', n: this.live().length });
+  }
+  async webSocketClose(ws, code) { this.bye(ws); try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch {} }
+  async webSocketError(ws) { this.bye(ws); }
 }

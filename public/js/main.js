@@ -1,5 +1,6 @@
 import { GAMES, GENRES, PLAYER_COLORS, CTRL_TEXT, icon, gameById } from './catalog.js';
 import { Room } from './room.js';
+import { Hall } from './hall.js';
 import { sfx } from './sfx.js';
 import { esc } from './input.js';
 
@@ -124,8 +125,11 @@ nameInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && profile.name.trim() && pendingGame) { location.hash = pendingGame; pendingGame = null; }
 });
 
+const hall = new Hall({ getProfile: () => profile, needName: () => needName() });
+
 function showHome() {
   if (room) { room.destroy(); room = null; }
+  hall.connect();
   roomEl.hidden = true;
   home.hidden = false;
   document.title = '우리끼리 오락실';
@@ -135,6 +139,7 @@ function enterRoom(g, roomNo) {
   sfx.unlock();
   if (room && room.meta.id === g.id && (!roomNo || roomNo === room.roomNo)) return;
   if (room) room.destroy();
+  hall.close();
   $('#name-hint').textContent = '';
   home.hidden = true;
   roomEl.hidden = false;

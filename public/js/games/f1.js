@@ -34,7 +34,7 @@ function nearest(x, y, around) {
 
 export default class F1 extends Arena {
   constructor(api) {
-    super(api, { duration: 0, obstacles: false, walls: true, dash: 1, actionLabel: '부스터' });
+    super(api, { duration: 0, obstacles: false, walls: true, dash: 1, actionLabel: '부스터', predict: false });
   }
 
   spawnSpots(n) {

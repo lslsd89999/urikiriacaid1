@@ -3,7 +3,7 @@
 // 관리자 패널에서 접속자를 모을 때 둘러보는 게임 목록 (public/js/catalog.js 의 id 와 같아야 해요)
 export const GAME_IDS = [
   'tag', 'bomb', 'paint', 'sumo', 'tron', 'dodge', 'coin', 'nunchi', 'reaction', 'draw', 'liar', 'omok',
-  'mugunghwa', 'soccer', 'ox', 'fencing', 'f1', 'chairs', 'watergun', 'beans', 'minefield', 'sniper', 'discs', 'spider',
+  'mugunghwa', 'soccer', 'ox', 'fencing', 'f1', 'chairs', 'watergun', 'beans', 'minefield', 'sniper', 'discs', 'spider', 'chess',
 ];
 
 export const KICK_BLOCK_MS = 5 * 60 * 1000; // 방장에게 내보내진 사람은 5분 동안 그 방에 다시 못 들어감
@@ -70,4 +70,13 @@ export class LoginGuard {
     this.m.set(ip, r);
   }
   ok(ip) { this.m.delete(ip); }
+}
+
+// ===== 전체 채팅 =====
+export const CHAT_KEEP = 50;            // 새로 들어온 사람에게 보여줄 최근 메시지 수
+export function cleanChat(s) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 140); }
+// 3초에 4개까지
+export function chatAllowed(times, now) {
+  const recent = (times || []).filter((t) => now - t < 3000);
+  return { ok: recent.length < 4, times: recent.length < 4 ? [...recent, now] : recent };
 }

@@ -189,10 +189,11 @@ export class Arena {
   }
 
   publish() {
-    const s = { t: Math.ceil(this.timeLeft * 10) / 10, p: [] };
+    // ts: 방장 시계 (받는 쪽이 도착 시간 대신 이 시각으로 보간해서 끊김이 줄어요)
+    const s = { t: Math.ceil(this.timeLeft * 10) / 10, ts: Math.round(performance.now()), p: [] };
     for (const p of this.ps.values()) {
       const f = (p.alive ? 1 : 0) | (p.dashT > 0 ? 2 : 0) | (p.frozen > 0 ? 4 : 0);
-      s.p.push([p.id, Math.round(p.x), Math.round(p.y), f, this.packExtra(p)]);
+      s.p.push([p.id, Math.round(p.x), Math.round(p.y), f, this.packExtra(p), [Math.round(p.vx), Math.round(p.vy)]]);
     }
     this.extraState(s);
     this.api.setState(s);
@@ -289,9 +290,25 @@ export class Arena {
   }
 
   onState(s) {
-    this.snaps.push({ at: performance.now(), s });
+    const at = performance.now();
+    this.snaps.push({ at, ts: s.ts, s });
     if (this.snaps.length > 40) this.snaps.shift();
     this.latest = s;
+    if (s.ts !== undefined) {
+      // 방장 시계와 내 시계의 차이 (가장 빨리 온 패킷 기준) + 흔들림 정도
+      const off = at - s.ts;
+      (this.offs ||= []).push(off);
+      if (this.offs.length > 90) this.offs.shift();
+      if (!this.offN || ++this.offN % 15 === 0 || this.offs.length < 15) {
+        const sorted = this.offs.slice().sort((a, b) => a - b);
+        this.base = sorted[0];
+        const jitter = sorted[Math.floor(sorted.length * 0.9)] - sorted[0];
+        const want = Math.max(45, Math.min(220, jitter + 40));
+        this.delay = this.delay ? this.delay * 0.7 + want * 0.3 : want;
+        this.offN ||= 1;
+      }
+      if (off < this.base) this.base = off;
+    }
     this.onStateExtra(s);
   }
   onStateExtra() {}
@@ -310,32 +327,79 @@ export class Arena {
 
   viewPos(id) { return this.view && this.view.get(id); }
 
-  // 보간된 현재 위치
+  // 보간된 현재 위치 (다른 사람들): 방장 시각 기준으로 살짝 과거를 그려요
   interp(now) {
-    const delay = 85;
-    const t = now - delay;
     const sn = this.snaps;
     if (!sn.length) return null;
+    const useTs = sn[sn.length - 1].ts !== undefined && this.base !== undefined;
+    const key = useTs ? 'ts' : 'at';
+    const t = useTs ? now - this.base - (this.delay || 80) : now - 85;
     let a = sn[0], b = sn[0];
     for (let i = sn.length - 1; i >= 0; i--) {
-      if (sn[i].at <= t) { a = sn[i]; b = sn[i + 1] || sn[i]; break; }
+      if (sn[i][key] <= t) { a = sn[i]; b = sn[i + 1] || sn[i]; break; }
     }
-    const span = b.at - a.at;
-    const k = span > 0 ? clamp((t - a.at) / span, 0, 1) : 1;
+    const span = b[key] - a[key];
+    const k = span > 0 ? clamp((t - a[key]) / span, 0, 1) : 1;
+    // 최신 상태보다 앞서면 속도로 조금만(최대 0.1초) 앞으로 그려요
+    const ext = b === sn[sn.length - 1] && t > b[key] ? Math.min(0.1, (t - b[key]) / 1000) : 0;
     const map = new Map();
     const bm = new Map(b.s.p.map((q) => [q[0], q]));
     for (const q of a.s.p) {
       const r = bm.get(q[0]) || q;
-      map.set(q[0], { id: q[0], x: q[1] + (r[1] - q[1]) * k, y: q[2] + (r[2] - q[2]) * k, f: r[3], ex: r[4] });
+      const v = r[5] || [0, 0];
+      map.set(q[0], { id: q[0], x: q[1] + (r[1] - q[1]) * k + v[0] * ext, y: q[2] + (r[2] - q[2]) * k + v[1] * ext, f: r[3], ex: r[4] });
     }
     for (const r of b.s.p) if (!map.has(r[0])) map.set(r[0], { id: r[0], x: r[1], y: r[2], f: r[3], ex: r[4] });
     return map;
   }
 
+  // ===== 내 캐릭터 예측 (클라이언트 구역) =====
+  // 내 화면에서는 키를 누르는 즉시 내 캐릭터를 움직이고, 방장(서버 구역)이 보낸 진짜 위치로 부드럽게 맞춰요.
+  predict(now, i, dt) {
+    const o = this.o;
+    const me = this.api.me;
+    const last = this.snaps[this.snaps.length - 1];
+    const q = last && last.s.p.find((r) => r[0] === me);
+    if (!q || o.predict === false || !(q[3] & 1) || (q[3] & 4)) { this.pred = null; return null; }
+    const v = q[5] || [0, 0];
+    let P = this.pred;
+    if (!P) P = this.pred = { x: q[1], y: q[2], vx: v[0], vy: v[1], fx: 0, fy: 1, dashT: 0, dashCd: 0 };
+    // 1) 내 입력으로 바로 움직이기 (방장과 같은 계산)
+    const sp = o.speed;
+    if (i.x || i.y) { P.fx = i.x; P.fy = i.y; }
+    P.dashCd = Math.max(0, P.dashCd - dt);
+    if (i.a && o.predictDash !== false && P.dashCd <= 0 && o.dash > 0.05) {
+      const m = Math.hypot(P.fx, P.fy) || 1;
+      P.vx = (P.fx / m) * sp * o.dash; P.vy = (P.fy / m) * sp * o.dash;
+      P.dashT = o.dashTime; P.dashCd = o.dashCd;
+    }
+    if (P.dashT > 0) P.dashT -= dt;
+    else { const k = Math.min(1, dt * o.accel); P.vx += (i.x * sp - P.vx) * k; P.vy += (i.y * sp - P.vy) * k; }
+    P.x += P.vx * dt; P.y += P.vy * dt;
+    if (o.walls) { P.x = clamp(P.x, PR, W - PR); P.y = clamp(P.y, PR, H - PR); }
+    for (const [ox, oy, ow, oh] of this.map) {
+      const nx = clamp(P.x, ox, ox + ow), ny = clamp(P.y, oy, oy + oh);
+      const dx = P.x - nx, dy = P.y - ny, d = Math.hypot(dx, dy);
+      if (d < PR && d > 0.01) { P.x = nx + (dx / d) * PR; P.y = ny + (dy / d) * PR; }
+    }
+    // 2) 방장 위치를 지금 시점까지 당겨서 비교하고 조금씩 보정 (서버 구역이 최종 결정)
+    let lead = 0.1;
+    if (last.ts !== undefined && this.base !== undefined) lead = clamp((now - this.base - last.ts + (this.api.rtt ? this.api.rtt() : 0)) / 1000, 0, 0.4);
+    const tx = q[1] + v[0] * lead, ty = q[2] + v[1] * lead;
+    const ex = tx - P.x, ey = ty - P.y;
+    if (Math.hypot(ex, ey) > 140) { P.x = tx; P.y = ty; P.vx = v[0]; P.vy = v[1]; }
+    else { const g = Math.min(1, dt * 4); P.x += ex * g; P.y += ey * g; }
+    return P;
+  }
+
   frame(now) {
+    const dt = Math.min(0.05, (now - (this.lastFrame || now)) / 1000);
+    this.lastFrame = now;
+    let inp = null;
     // 입력 보내기
     if (this.input) {
       const i = this.input.read();
+      inp = i;
       const key = i.x + ',' + i.y + ',' + i.t;
       if (i.a) this.api.input(i, false);
       else if (key !== this.lastIn || now - this.lastSend > 150) { this.api.input(i, true); }
@@ -343,6 +407,12 @@ export class Arena {
     }
     const view = this.interp(now);
     if (!view) return;
+    if (inp) {
+      const P = this.predict(now, inp, dt);
+      const mine = view.get(this.api.me);
+      if (P && mine) { mine.x = P.x; mine.y = P.y; }
+    }
+    if (window.__trace) { const a = view.get(this.api.me); const o = [...view.values()].find((q) => q.id !== this.api.me); window.__trace.push([now, a && a.x, o && o.x]); }
     this.view = view;
     const c = this.ctx;
     if (!this.bg) this.buildBg();
@@ -357,6 +427,7 @@ export class Arena {
     for (const p of list) this.drawPlayer(c, p, now);
     this.drawOver(c, s, view, now);
     this.drawFx(c);
+    this.drawBubbles(c, view, now);
     if (now - this.lastHud > 150) { this.lastHud = now; this.hud(s, view); }
   }
 
@@ -438,6 +509,34 @@ export class Arena {
   }
 
   me() { return this.view && this.view.get(this.api.me); }
+
+  // 채팅 말풍선
+  onChat(id, text) {
+    (this.bubbles ||= new Map()).set(id, { text: text.length > 24 ? text.slice(0, 23) + '…' : text, until: performance.now() + 4000 });
+  }
+
+  drawBubbles(c, view, now) {
+    if (!this.bubbles) return;
+    // 작은 화면에서는 이름처럼 말풍선 글자도 크게
+    const css = this.scale / Math.min(2, window.devicePixelRatio || 1);
+    const fs = Math.max(17, Math.round(13 / css)), nameFs = Math.max(19, Math.round(14 / css));
+    c.font = `700 ${fs}px "IBM Plex Sans KR", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const [id, b] of this.bubbles) {
+      if (b.until < now) { this.bubbles.delete(id); continue; }
+      const p = view.get(id);
+      if (!p) continue;
+      const w = Math.min(W * 0.6, c.measureText(b.text).width + fs * 1.3), h = fs * 1.9;
+      let x = clamp(p.x, w / 2 + 4, W - w / 2 - 4), y = p.y - PR - 18 - nameFs - h / 2 - 14;
+      if (y < h) y = p.y + PR + 60;
+      c.globalAlpha = Math.min(1, (b.until - now) / 400);
+      c.fillStyle = '#fff'; c.strokeStyle = '#1A1633'; c.lineWidth = 3;
+      roundRect(c, x - w / 2, y - h / 2, w, h, 12); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(p.x - 7, y + h / 2 - 1); c.lineTo(p.x, y + h / 2 + 9); c.lineTo(p.x + 7, y + h / 2 - 1); c.fill();
+      c.beginPath(); c.moveTo(p.x - 7, y + h / 2); c.lineTo(p.x, y + h / 2 + 9); c.lineTo(p.x + 7, y + h / 2); c.stroke();
+      c.fillStyle = '#1A1633'; c.fillText(b.text, x, y + 1);
+      c.globalAlpha = 1;
+    }
+  }
 
   // 효과
   burst(x, y, color, n = 14, sp = 260) {

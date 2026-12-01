@@ -10,13 +10,15 @@
   "durable_objects": {
     "bindings": [
       { "name": "LOBBY", "class_name": "Lobby" },
-      { "name": "ADMIN", "class_name": "Admin" }
+      { "name": "ADMIN", "class_name": "Admin" },
+      { "name": "CHAT", "class_name": "ChatHub" }
     ]
   },
   // 무료 플랜은 SQLite 기반 Durable Object만 쓸 수 있어요
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Lobby"] },
-    { "tag": "v2", "new_sqlite_classes": ["Admin"] }
+    { "tag": "v2", "new_sqlite_classes": ["Admin"] },
+    { "tag": "v3", "new_sqlite_classes": ["ChatHub"] }
   ],
   // 관리자 비밀번호. 이 파일은 공개 저장소에 올라가므로 누구나 볼 수 있어요.
   // 바꾸려면 Cloudflare 대시보드 > Workers > urikiriacaid1 > Settings > Variables and Secrets 에서

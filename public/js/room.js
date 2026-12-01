@@ -30,6 +30,7 @@ const GAME_MODULES = {
   sniper: () => import('./games/sniper.js'),
   discs: () => import('./games/discs.js'),
   spider: () => import('./games/spider.js'),
+  chess: () => import('./games/chess.js'),
 };
 
 const CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-label="방장"><path d="M3 18h18l-1.5-10-4.5 4-3-7-3 7-4.5-4z" fill="#FFC21A" stroke="#1A1633" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -95,6 +96,8 @@ export class Room {
     if (this.isHost) this.hostRefresh();
     this.renderAll();
     sfx.play('join');
+    // 방장까지 왕복 시간 재기 (움직임 보정에 씀)
+    this.pingT = setInterval(() => { const h = this.hostId(); if (h && h !== this.me) this.net.send(h, { t: 'ping', c: performance.now() }); }, 1500);
     if (this.net.blockedRoom) this.toast(`${this.net.blockedRoom}번 방에서 내보내져서 다른 방으로 왔어요`);
   }
 
@@ -122,6 +125,8 @@ export class Room {
 
   destroy() {
     this.dead = true;
+    window.removeEventListener('keydown', this.onEnter);
+    clearInterval(this.pingT);
     this.stopGame();
     if (this.net) this.net.close();
     clearTimeout(this.toastT);
@@ -261,6 +266,8 @@ export class Room {
         break;
       case 'gi': if (this.isHost && this.game && this.R.players.includes(from) && this.game.hostInput) this.game.hostInput(from, d.i); break;
       case 'chat': this.addChat(from, String(d.text || '').slice(0, 120)); sfx.play('chat'); break;
+      case 'ping': this.net.send(from, { t: 'pong', c: d.c }); break;
+      case 'pong': if (from === host && typeof d.c === 'number') { const r = performance.now() - d.c; this.rtt = this.rtt ? this.rtt * 0.7 + r * 0.3 : r; } break;
       default: break;
     }
   }
@@ -323,6 +330,7 @@ export class Room {
         if (isHost) { if (game.hostInput) game.hostInput(room.me, i); } else room.net.send(room.hostId(), { t: 'gi', i }, unreliable);
       },
       chat(text) { room.sendChat(text); },
+      rtt: () => (room.isHost ? 0 : room.rtt || 80),
       end(ranking) { if (room.game === game) room.hostEnd(ranking); },
     };
     const game = new mod.default(api);
@@ -389,18 +397,69 @@ export class Room {
   sendChat(text) {
     text = String(text || '').trim().slice(0, 120);
     if (!text) return;
+    // 도배 방지: 3초에 4개까지
+    const now = Date.now();
+    this.sent = (this.sent || []).filter((t) => now - t < 3000);
+    if (this.sent.length >= 4) { this.toast('너무 빨라요. 잠깐 쉬었다 보내 주세요'); return false; }
+    this.sent.push(now);
     this.net.broadcast({ t: 'chat', text });
     this.addChat(this.me, text);
+    return true;
   }
 
   addChat(from, text) {
-    this.chatLog.push({ from, text, name: from ? this.nameOf(from) : '', color: from ? this.colorOf(from) : '' });
+    const c = { from, text, name: from ? this.nameOf(from) : '', color: from ? this.colorOf(from) : '' };
+    this.chatLog.push(c);
     if (this.chatLog.length > 80) this.chatLog.shift();
-    const box = this.root.querySelector('.chat-log');
-    if (!box) return;
-    box.appendChild(this.chatLine(this.chatLog[this.chatLog.length - 1]));
-    while (box.children.length > 80) box.firstChild.remove();
-    box.scrollTop = box.scrollHeight;
+    for (const sel of ['.chat-log', '.gchat-log']) {
+      const box = this.root.querySelector(sel);
+      if (!box) continue;
+      box.appendChild(this.chatLine(c));
+      while (box.children.length > 80) box.firstChild.remove();
+      box.scrollTop = box.scrollHeight;
+    }
+    // 게임 중이면 캐릭터 위 말풍선 + 안 읽은 표시
+    if (from && this.game && this.game.onChat) { try { this.game.onChat(from, text); } catch {} }
+    const g = this.root.querySelector('.gchat');
+    if (g && from && from !== this.me && !g.classList.contains('open')) {
+      this.unread = (this.unread || 0) + 1;
+      const badge = g.querySelector('.gchat-badge');
+      badge.textContent = this.unread > 9 ? '9+' : String(this.unread);
+      badge.hidden = false;
+      const peek = g.querySelector('.gchat-peek');
+      peek.innerHTML = ''; peek.appendChild(this.chatLine(c)); peek.hidden = false;
+      clearTimeout(this.peekT); this.peekT = setTimeout(() => { peek.hidden = true; }, 3500);
+    }
+  }
+
+  setupGameChat() {
+    const g = this.root.querySelector('.gchat');
+    const open = (on) => {
+      g.classList.toggle('open', on);
+      g.querySelector('.gchat-toggle').setAttribute('aria-expanded', on);
+      if (on) {
+        this.unread = 0; g.querySelector('.gchat-badge').hidden = true; g.querySelector('.gchat-peek').hidden = true;
+        const log = g.querySelector('.gchat-log'); log.scrollTop = log.scrollHeight;
+        setTimeout(() => g.querySelector('input').focus({ preventScroll: true }), 0);
+      } else g.querySelector('input').blur();
+    };
+    g.querySelector('.gchat-toggle').onclick = () => open(!g.classList.contains('open'));
+    g.querySelector('form').onsubmit = (e) => {
+      e.preventDefault();
+      const inp = e.target.elements.t;
+      if (this.sendChat(inp.value) !== false) inp.value = '';
+      inp.blur();
+    };
+    g.querySelector('input').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); open(false); } });
+    // 게임 중 엔터를 누르면 채팅 열기
+    this.onEnter = (e) => {
+      if (e.key !== 'Enter' || !this.root.classList.contains('playing') || g.hidden) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON')) return;
+      e.preventDefault();
+      open(true);
+    };
+    window.addEventListener('keydown', this.onEnter);
   }
 
   chatLine(c) {
@@ -441,12 +500,21 @@ export class Room {
         </div>
         <div class="stage">
           <div class="stage-game"></div>
+          <div class="gchat">
+            <div class="gchat-peek" hidden></div>
+            <div class="gchat-panel">
+              <div class="gchat-log" aria-live="polite"></div>
+              <form><input name="t" maxlength="120" autocomplete="off" placeholder="메시지 입력 후 엔터" aria-label="게임 중 채팅"><button class="btn-small" type="submit">보내기</button></form>
+            </div>
+            <button class="gchat-toggle" type="button" aria-expanded="false" aria-label="채팅 열기">대화<span class="gchat-badge" hidden></span></button>
+          </div>
           <div class="countdown" hidden></div>
           <div class="result" hidden></div>
         </div>
       </div>
       <div class="toast" hidden></div>`;
     this.root.querySelector('.back').onclick = () => this.onExit();
+    this.setupGameChat();
     const mute = this.root.querySelector('.mute');
     mute.onclick = () => { const m2 = sfx.toggle(); mute.textContent = m2 ? '소리 꺼짐' : '소리 켜짐'; mute.setAttribute('aria-pressed', m2); };
     this.root.querySelector('.invite').onclick = () => this.copyInvite();
@@ -464,6 +532,8 @@ export class Room {
     if (this.dead) return;
     const phase = this.R.phase;
     this.root.classList.toggle('playing', phase !== 'lobby' && !!this.game);
+    const gc = this.root.querySelector('.gchat');
+    if (gc) gc.hidden = ['draw', 'liar'].includes(this.meta.id);
     this.renderPlayers();
     this.renderStart();
     this.renderNet();

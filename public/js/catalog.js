@@ -27,6 +27,7 @@ const ICONS = {
   discs: `<svg viewBox="0 0 64 64"><g ${S}><path d="M32 10l4 6 7-2 1 7 7 2-3 7 5 5-6 4 2 7-7 1-1 7-7-3-4 6-4-6-7 3-1-7-7-1 2-7-6-4 5-5-3-7 7-2 1-7 7 2z" fill="#C9C6D6"/><circle cx="32" cy="34" r="6" fill="#fff"/></g><path d="M52 8l8 -4M54 14l8 0" stroke="#FF5A3C" stroke-width="3" stroke-linecap="round"/></svg>`,
   spider: `<svg viewBox="0 0 64 64"><g stroke="#1A1633" stroke-width="4" stroke-linecap="round" fill="none"><path d="M32 34L14 22 6 30M32 34L12 34 4 44M32 34L14 46 10 58M32 34L50 22 58 30M32 34L52 34 60 44M32 34L50 46 54 58"/></g><circle cx="32" cy="34" r="13" fill="#3A355A" ${S}/><circle cx="32" cy="34" r="7" fill="#8EDB3B"/></svg>`,
   chess: `<svg viewBox="0 0 64 64"><g stroke="#1A1633" stroke-width="3" stroke-linejoin="round"><path d="M20 10v10M15 14h10" fill="none"/><path d="M12 46c-5-9 1-18 8-18s13 9 8 18z" fill="#fff"/><path d="M8 56v-4q0-4 4-4h16q4 0 4 4v4z" fill="#fff"/><path d="M36 46c1-7 7-9 8-14l-4 3c-2 1-4 0-4.5-1.5-.5-2 .5-3.5 2.5-5l5-4-1-3c4-.5 8 1 10 4.5 3.5 6 4.5 12 4.5 20z" fill="#2B2640"/><path d="M34 56v-4q0-4 4-4h16q4 0 4 4v4z" fill="#2B2640"/></g></svg>`,
+  snipe3d: `<svg viewBox="0 0 64 64"><path d="M6 44l30-10 4 4-28 14z" fill="#6B4E32" stroke="#1A1633" stroke-width="3" stroke-linejoin="round"/><path d="M34 33l24-8" stroke="#1A1633" stroke-width="4" stroke-linecap="round"/><rect x="18" y="26" width="16" height="7" rx="3" transform="rotate(-18 26 29)" fill="#2B2640" stroke="#1A1633" stroke-width="3"/><circle cx="48" cy="14" r="9" fill="#fff" stroke="#1A1633" stroke-width="3"/><path d="M48 7v14M41 14h14" stroke="#FF5A3C" stroke-width="2.5"/></svg>`,
 };
 
 export const GAMES = [
@@ -155,6 +156,11 @@ export const GAMES = [
     short: '진짜 체스 규칙 그대로. 상대 킹을 체크메이트하면 승리.',
     rules: ['말을 누르면 갈 수 있는 칸이 점으로 보여요. 그 칸을 누르면 움직여요. 백이 먼저 둬요.', '캐슬링, 앙파상, 폰 승진(퀸·룩·비숍·나이트 중 선택)까지 모두 돼요.', '각자 5분, 한 수 둘 때마다 3초가 늘어나요. 시간이 다 되면 져요.', '무승부 제안과 기권 버튼이 있어요. 3명 이상이면 이긴 사람이 남고 다음 사람이 도전해요.'],
   },
+  {
+    id: 'snipe3d', name: '3D 저격전', genre: 'versus', color: '#7FB8E8', min: 1, max: 8, time: '4분 또는 15킬', ctrl: 'fps',
+    short: '1인칭 3D 맵에서 저격총으로 겨루는 개인전.',
+    rules: ['마을, 저격탑 3개, 급수탑이 있는 3D 맵에서 모두가 서로의 적이에요. 계단으로 높은 곳에 올라갈 수 있어요.', '조준경(우클릭)을 켜야 정확해요. 그냥 쏘면 총알이 많이 퍼져요. 조준경은 살짝 흔들리고, Shift로 숨을 참으면 잠깐 멈춰요.', '머리를 맞히면 한 방, 몸은 두 방이에요. 한 발 쏠 때마다 노리쇠를 당겨야 해서 1초쯤 걸리고, 5발 쏘면 재장전해요.', '죽으면 3.5초 뒤 다시 나타나요. 4분 안에 15킬을 먼저 하거나, 시간이 끝났을 때 킬이 가장 많은 사람이 승리!'],
+  },
 ];
 
 export const CTRL_TEXT = {
@@ -165,6 +171,7 @@ export const CTRL_TEXT = {
   chat: '채팅으로 힌트를 쓰고, 버튼으로 투표해요.',
   tap: '버튼이나 화면을 눌러요. 키보드는 스페이스.',
   board: '바둑판의 원하는 칸을 눌러 돌을 놓아요.',
+  fps: 'WASD 이동, 마우스로 보기, 좌클릭 발사, 우클릭이나 Q로 조준경, Shift 숨참기, Space 점프, C 앉기, R 재장전, Tab 점수판. 폰은 왼쪽 조이스틱으로 이동, 오른쪽 화면을 끌어서 보기, 버튼으로 발사·조준.',
   chess: '움직일 말을 누르고, 점이 찍힌 칸을 눌러요. 화면을 누르거나 클릭으로만 해요.',
   sniper: '달리는 사람: 방향키나 WASD로 이동, 스페이스로 대시. 저격수: 화면을 누르면 그곳으로 물풍선 발사(방향키로 조준하고 스페이스로 발사도 돼요).',
   discs: '방향키나 WASD로 이동, 스페이스로 원반 발사. 폰은 조이스틱과 발사 버튼.',

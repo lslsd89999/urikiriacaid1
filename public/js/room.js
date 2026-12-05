@@ -31,6 +31,7 @@ const GAME_MODULES = {
   discs: () => import('./games/discs.js'),
   spider: () => import('./games/spider.js'),
   chess: () => import('./games/chess.js'),
+  snipe3d: () => import('./games/snipe3d.js'),
 };
 
 const CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-label="방장"><path d="M3 18h18l-1.5-10-4.5 4-3-7-3 7-4.5-4z" fill="#FFC21A" stroke="#1A1633" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -335,6 +336,7 @@ export class Room {
     };
     const game = new mod.default(api);
     this.game = game;
+    if (/[?&]debug\b/.test(location.search)) window.__room = this; // 테스트용
     this.renderAll();
     try { game.mount(); } catch (e) { console.error(e); }
     const pend = this.pendingEv || [];

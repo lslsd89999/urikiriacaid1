@@ -65,8 +65,26 @@ export default class Fencing {
       return;
     }
     h.time -= dt;
+    h.clock = (h.clock || 0) + dt;
+    // 핑 보정: 찔린 사람이 화면에서 늦게 본 만큼(그 사람의 핑) 막기 입력을 조금 더 기다려 줘요
+    if (h.pend) {
+      const { att, def } = h.pend;
+      if (def.wantG && def.pcd <= 0) {
+        h.pend = null;
+        att.st = 'stun'; att.t = STUN_T; att.x -= att.face * 40;
+        def.st = 'idle'; def.pcd = PARRY_CD * 0.5; def.wantG = false; def.wantA = false;
+        this.api.event({ k: 'parry', by: def.id, x: Math.round(att.x + att.face * (REACH - 30)) });
+      } else if (h.clock >= h.pend.until) {
+        h.pend = null;
+        this.score(att, 'touch');
+        if (h.done) return;
+        this.publish();
+        return;
+      } else { def.wantA = false; }
+    }
     for (const f of h.f) {
       f.t -= dt; f.pcd -= dt;
+      if (h.pend && f === h.pend.def) { f.wantA = false; f.wantG = false; continue; }
       if (f.st === 'idle') {
         if (f.wantA) { f.st = 'lunge'; f.t = LUNGE_T; f.hit = false; this.api.event({ k: 'lunge', i: h.f.indexOf(f) }); }
         else if (f.wantG && f.pcd <= 0) { f.st = 'parry'; f.t = PARRY_T; f.pcd = PARRY_CD; }
@@ -101,18 +119,19 @@ export default class Fencing {
     if (real.length === 2) {
       h.pause = 1.3;
       this.api.event({ k: 'double', x: Math.round((a.x + b.x) / 2) });
-    } else if (real.length === 1) point = real[0];
+    } else if (real.length === 1) {
+      const att = real[0], def = h.f.find((f) => f !== att);
+      const grace = Math.min(0.22, this.api.rttOf ? this.api.rttOf(def.id) / 1000 : 0);
+      if (grace > 0.02 && !h.pend) { h.pend = { att, def, until: h.clock + grace }; }
+      else point = att;
+    }
     // 경기장 밖으로 밀려나면 상대 득점
-    if (!point && !h.pause) {
+    if (!point && !h.pause && !h.pend) {
       if (a.x < L_END) point = b; else if (b.x > R_END) point = a;
       if (point) this.api.event({ k: 'out', id: point === a ? b.id : a.id });
-    } else if (point) this.api.event({ k: 'touch', id: point.id, x: Math.round(point.x + point.face * REACH) });
-    if (point) {
-      const i = h.f.indexOf(point);
-      h.sc[i]++;
-      h.pause = 1.6;
-      if (h.sc[i] >= WIN) { this.publish(); this.hostEnd(point.id); return; }
+      if (point) { this.score(point, 'out'); if (h.done) return; point = null; }
     }
+    if (point) { this.score(point, 'touch'); if (h.done) return; }
     a.x = Math.max(L_END - 30, Math.min(R_END + 30, a.x));
     b.x = Math.max(L_END - 30, Math.min(R_END + 30, b.x));
     if (h.time <= 0) {
@@ -123,10 +142,20 @@ export default class Fencing {
     this.publish();
   }
 
+  score(point, kind) {
+    const h = this.H;
+    if (kind === 'touch') this.api.event({ k: 'touch', id: point.id, x: Math.round(point.x + point.face * REACH) });
+    const i = h.f.indexOf(point);
+    h.sc[i]++;
+    h.pause = 1.6;
+    if (h.sc[i] >= WIN) { this.publish(); this.hostEnd(point.id); }
+  }
+
   publish() {
     const h = this.H;
     this.api.setState({
-      f: h.f.map((f) => [Math.round(f.x), ST[f.st], Math.round(Math.max(0, f.t) * 100) / 100]),
+      ts: Math.round(performance.now()),
+      f: h.f.map((f) => [Math.round(f.x), ST[f.st], Math.round(Math.max(0, f.t) * 100) / 100, Math.round(f.ix * 10)]),
       sc: h.sc, tl: Math.max(0, Math.ceil(h.time)), pz: h.pause > 0 ? 1 : 0,
     });
   }
@@ -182,9 +211,17 @@ export default class Fencing {
   }
 
   onState(s) {
-    this.snaps.push({ at: performance.now(), s });
+    const at = performance.now();
+    if (this.latest && s.ts <= this.latest.ts) return;
+    this.snaps.push({ at, s });
     if (this.snaps.length > 30) this.snaps.shift();
     this.latest = s;
+    if (s.ts !== undefined) {
+      const off = at - s.ts;
+      (this.offs ||= []).push(off);
+      if (this.offs.length > 90) this.offs.shift();
+      if (this.base === undefined || off < this.base || this.offs.length % 30 === 0) this.base = Math.min(...this.offs);
+    }
   }
 
   onEvent(e) {
@@ -226,10 +263,11 @@ export default class Fencing {
     if (this.input) {
       const i = this.input.read();
       const up = i.y < -0.55;
-      if (up && !this.prevUp) this.api.input({ g: 1 });
+      if (up && !this.prevUp) { this.api.input({ g: 1 }); this.localAct('parry', now); }
       this.prevUp = up;
-      if (i.a) this.api.input({ a: 1 });
+      if (i.a) { this.api.input({ a: 1 }); this.localAct('lunge', now); }
       const x = Math.abs(i.x) < 0.2 ? 0 : Math.round(i.x * 10) / 10;
+      this.myX = x;
       if (x !== this.lastX || now - this.lastSend > 150) { this.api.input({ x }, true); this.lastX = x; this.lastSend = now; }
     }
     const c = this.ctx;
@@ -246,9 +284,71 @@ export default class Fencing {
     if (now - (this.lastHud || 0) > 150) { this.lastHud = now; this.hud(); }
   }
 
+  // 내 선수: 누르는 즉시 움직이고 찌르기·막기 자세도 바로 보여요 (방장이 보낸 진짜 상태로 계속 맞춤)
+  localAct(kind, now) {
+    const P = this.pred;
+    if (!P || P.st !== ST.idle) return;
+    if (kind === 'lunge') { P.st = ST.lunge; P.t = LUNGE_T; P.since = now; }
+    else if (kind === 'parry' && now - (P.lastParry || -1e9) > PARRY_CD * 1000) { P.st = ST.parry; P.t = PARRY_T; P.since = now; P.lastParry = now; }
+  }
+
+  // 다른 사람 선수: 마지막 상태를 '지금'까지 당겨 그려요
+  extrap(f, face, h) {
+    let x = f[0], st = f[1], t = f[2];
+    if (st === ST.lunge) { const d = Math.min(h, t); x += face * LUNGE_V * d; t -= h; if (t <= 0) { st = ST.rec; t += REC_T; } }
+    else if (st === ST.idle) x += ((f[3] || 0) / 10) * WALK * h;
+    else t = Math.max(0, t - h);
+    return { x: Math.max(L_END - 30, Math.min(R_END + 30, x)), st, t };
+  }
+
   view(now) {
     const sn = this.snaps;
     if (!sn.length) return null;
+    const last = sn[sn.length - 1];
+    if (last.s.ts !== undefined && this.base !== undefined && this.ids) {
+      const dt = Math.min(0.05, (now - (this.lastView || now)) / 1000);
+      this.lastView = now;
+      const rtt = this.api.rtt ? this.api.rtt() : 0;
+      const h = Math.max(0, Math.min(0.25, (now - this.base + rtt - last.s.ts) / 1000));
+      const meI = this.ids.indexOf(this.api.me);
+      const out = last.s.f.map((f, i) => this.extrap(f, i === 0 ? 1 : -1, h));
+      // 화면 흔들림 없이 이어 그리기
+      const R = (this.sm ||= [{ ox: 0 }, { ox: 0 }]);
+      const decay = Math.exp(-dt / 0.08);
+      out.forEach((o, i) => {
+        const r = R[i];
+        r.ox *= decay;
+        if (r.ts !== last.s.ts) {
+          if (r.f) {
+            // 예전 상태로 계산한 '지금' 위치와의 차이만 넘겨받아 순간이동 없이 이어 그려요
+            const ho = Math.max(0, Math.min(0.25, (now - this.base + rtt - r.ts) / 1000));
+            r.ox += this.extrap(r.f, i === 0 ? 1 : -1, ho).x - o.x;
+            if (Math.abs(r.ox) > 120 || last.s.pz) r.ox = 0;
+          }
+          r.f = last.s.f[i]; r.ts = last.s.ts;
+        }
+        o.x += r.ox;
+      });
+      if (meI >= 0 && this.input) {
+        const face = meI === 0 ? 1 : -1;
+        const auth = out[meI];
+        let P = this.pred;
+        if (!P) P = this.pred = { x: auth.x, st: auth.st, t: auth.t };
+        // 내 입력으로 바로 움직이기
+        P.t -= dt;
+        if (P.st === ST.idle) P.x += (this.myX || 0) * WALK * dt;
+        else if (P.st === ST.lunge) { P.x += face * LUNGE_V * dt; if (P.t <= 0) { P.st = ST.rec; P.t = REC_T; } }
+        else if (P.t <= 0) P.st = ST.idle;
+        // 방장 상태로 맞추기: 막혀서 휘청이거나, 내 예측이 너무 오래 어긋나면 방장 쪽을 따라요
+        const stale = now - (P.since || 0) > rtt + 150;
+        if (auth.st === ST.stun || (stale && auth.st !== P.st)) { P.st = auth.st; P.t = auth.t; }
+        const ex = auth.x - P.x;
+        if (Math.abs(ex) > 120 || last.s.pz) P.x = auth.x; else P.x += ex * Math.min(1, dt * 5);
+        P.x = Math.max(L_END - 30, Math.min(R_END + 30, P.x));
+        out[meI] = { x: P.x, st: P.st, t: Math.max(0, P.t) };
+      }
+      return out;
+    }
     const t = now - 70;
     let a = sn[0], b = sn[0];
     for (let i = sn.length - 1; i >= 0; i--) if (sn[i].at <= t) { a = sn[i]; b = sn[i + 1] || sn[i]; break; }

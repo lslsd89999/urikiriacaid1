@@ -26,7 +26,7 @@ export default class Beans {
       else { h.o = 'coming'; h.ot = 0.55 + Math.random() * 0.8; }
     } else if (h.o === 'fake') { h.o = 'away'; h.ot = 1 + Math.random() * 3; }
     else if (h.o === 'coming') {
-      h.o = 'look'; h.ot = 1.4 + Math.random() * 1.8;
+      h.o = 'look'; h.ot = 1.4 + Math.random() * 1.8; h.lookAt = h.clock;
       // 문 열리기 직전까지 먹던 사람도 걸림
       for (const id of this.order) if ((h.last[id] || -9) > h.clock - 0.12) this.caught(id);
     } else { h.o = 'away'; h.ot = 1.2 + Math.random() * 4.2; }
@@ -52,7 +52,8 @@ export default class Beans {
     if (r.length >= 12) return;
     r.push(h.clock);
     h.last[id] = h.clock;
-    if (h.o === 'look') { this.caught(id); return; }
+    // 핑 보정: 문이 열리기 전에 누른 게 늦게 도착한 거면 봐줘요 (그 사람의 핑만큼)
+    if (h.o === 'look') { if (h.clock - h.lookAt > this.api.rttOf(id) / 1000 + 0.04) this.caught(id); return; }
     const gold = Math.random() < 0.05;
     h.b[id] += gold ? 5 : 1;
     if (gold) this.api.eventTo(id, { k: 'gold' });

@@ -34,11 +34,17 @@ export class Lobby {
     this.ctx = ctx;
     this.env = env;
     this.blocks = new Map(); // did -> Map(room -> until)  방장 킥 후 재입장 막기
+    this.att = new WeakMap();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
 
   sockets(room) { return this.ctx.getWebSockets(room ? 'r' + room : undefined); }
-  info(ws) { try { return ws.deserializeAttachment(); } catch { return null; } }
+  // 접속 정보는 메모리에 캐시 (중계 메시지마다 다시 읽지 않게)
+  info(ws) {
+    const c = this.att.get(ws);
+    if (c) return c;
+    try { const a = ws.deserializeAttachment(); if (a) this.att.set(ws, a); return a; } catch { return null; }
+  }
   live(room) { return this.sockets(room).map((w) => [w, this.info(w)]).filter(([, a]) => a && !a.left); }
 
   async fetch(req) {
@@ -135,7 +141,7 @@ export class Lobby {
     const out = JSON.stringify({ t: m.t, from: a.id, d: m.d });
     for (const [w, b] of this.live(a.room)) {
       if (w === ws) continue;
-      if (m.to === '*' || b.id === m.to) { try { w.send(out); } catch {} }
+      if (m.to === '*' || b.id === m.to || (Array.isArray(m.to) && m.to.includes(b.id))) { try { w.send(out); } catch {} }
     }
   }
 
@@ -149,6 +155,7 @@ export class Lobby {
     const a = this.info(ws);
     if (!a || a.left) return;
     a.left = true;
+    this.att.set(ws, a);
     try { ws.serializeAttachment(a); } catch {}
     const out = JSON.stringify({ t: 'peer-leave', id: a.id });
     for (const [w] of this.live(a.room)) if (w !== ws) { try { w.send(out); } catch {} }

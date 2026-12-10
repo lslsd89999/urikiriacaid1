@@ -29,10 +29,12 @@ export default class Nunchi {
     const h = this.H;
     if (!h || h.phase !== 'open' || !i || !i.p) return;
     if (h.calls[id] !== undefined || !h.alive.includes(id)) return;
-    if (h.group && h.t - h.group.t0 <= WINDOW) {
+    // 핑 보정: 누른 시각 = 도착 시각 - 편도 시간 (방장이 유리하지 않게)
+    const t = h.t - this.api.rttOf(id) / 2000;
+    if (h.group && Math.abs(t - h.group.t0) <= WINDOW) {
       h.group.ids.push(id);
     } else {
-      h.group = { n: h.n, t0: h.t, ids: [id] };
+      h.group = { n: h.n, t0: t, ids: [id] };
       h.n++;
     }
     h.calls[id] = h.group.n;
@@ -54,7 +56,7 @@ export default class Nunchi {
     if (h.phase !== 'open') return;
     h.t += dt;
     h.left -= dt;
-    if (h.group && !h.group.done && h.t - h.group.t0 > WINDOW) {
+    if (h.group && !h.group.done && h.t - h.group.t0 > WINDOW + 0.15) {
       h.group.done = true;
       if (h.group.ids.length > 1) { this.endRound(h.group.ids, 'clash', h.group.n); return; }
       this.checkLast();

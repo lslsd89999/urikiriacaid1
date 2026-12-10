@@ -221,7 +221,7 @@ export default class Snipe3D {
 
   resize() {
     const r = this.cv.getBoundingClientRect();
-    const dpr = Math.min(this.touch ? 1.5 : 2, window.devicePixelRatio || 1);
+    const dpr = Math.min(this.touch ? 1.5 : 2, window.devicePixelRatio || 1) * (this.q || 1);
     this.R.resize(Math.max(2, Math.floor(r.width * dpr)), Math.max(2, Math.floor(r.height * dpr)));
     this.aspect = r.width / Math.max(1, r.height);
   }
@@ -509,6 +509,16 @@ export default class Snipe3D {
     if (!this.R) return;
     const dt = Math.min(0.05, (now - (this.lastF || now)) / 1000);
     this.lastF = now;
+    // 기기가 버거워하면 해상도를 자동으로 낮춰서 끊기지 않게 해요
+    if (dt > 0) {
+      this.fms = this.fms ? this.fms * 0.95 + dt * 1000 * 0.05 : 16;
+      if (now - (this.qAt || 0) > 2000) {
+        this.qAt = now;
+        const q = this.q || 1;
+        if (this.fms > 24 && q > 0.5) { this.q = Math.max(0.5, q - 0.15); this.resize(); }
+        else if (this.fms < 15 && q < 1) { this.q = Math.min(1, q + 0.1); this.resize(); }
+      }
+    }
     const me = this.me;
     // 숨참기
     const wantHold = (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.holdBreathTouch) && this.scoped;

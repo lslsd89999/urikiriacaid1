@@ -97,8 +97,11 @@ export class Room {
     if (this.isHost) this.hostRefresh();
     this.renderAll();
     sfx.play('join');
-    // 방장까지 왕복 시간 재기 (움직임 보정에 씀)
-    this.pingT = setInterval(() => { const h = this.hostId(); if (h && h !== this.me) this.net.send(h, { t: 'ping', c: performance.now() }); }, 1500);
+    // 모두와 왕복 시간(핑) 재기: 움직임 보정, 방장의 공정 판정, 화면 표시에 씀
+    this.pingT = setInterval(() => {
+      for (const id of this.net.peers.keys()) this.net.send(id, { t: 'ping', c: performance.now() });
+      this.renderNet();
+    }, 1500);
     if (this.net.blockedRoom) this.toast(`${this.net.blockedRoom}번 방에서 내보내져서 다른 방으로 왔어요`);
   }
 
@@ -265,10 +268,27 @@ export class Room {
         if (this.game) this.game.onEvent(d.e);
         else if (this.R.phase === 'play') (this.pendingEv ||= []).push(d.e);
         break;
-      case 'gi': if (this.isHost && this.game && this.R.players.includes(from) && this.game.hostInput) this.game.hostInput(from, d.i); break;
+      case 'gi': {
+        if (!this.isHost || !this.game || !this.R.players.includes(from) || !this.game.hostInput) break;
+        // 빠른 채널은 순서가 뒤바뀔 수 있어서, 더 최신 입력이 이미 왔으면 옛날 입력은 버려요
+        const seq = (this.inSeq ||= {});
+        if (typeof d.n === 'number') {
+          if (d.u && d.n <= (seq[from] || 0)) break;
+          seq[from] = Math.max(seq[from] || 0, d.n);
+        }
+        this.game.hostInput(from, d.i);
+        break;
+      }
       case 'chat': this.addChat(from, String(d.text || '').slice(0, 120)); sfx.play('chat'); break;
       case 'ping': this.net.send(from, { t: 'pong', c: d.c }); break;
-      case 'pong': if (from === host && typeof d.c === 'number') { const r = performance.now() - d.c; this.rtt = this.rtt ? this.rtt * 0.7 + r * 0.3 : r; } break;
+      case 'pong': {
+        if (typeof d.c !== 'number') break;
+        const r = performance.now() - d.c;
+        const p = this.net.peers.get(from);
+        if (p) p.rtt = p.rtt ? p.rtt * 0.7 + r * 0.3 : r;
+        if (from === host) this.rtt = this.rtt ? this.rtt * 0.7 + r * 0.3 : r;
+        break;
+      }
       default: break;
     }
   }
@@ -328,10 +348,14 @@ export class Room {
       },
       input(i, unreliable) {
         if (room.game !== game || !R.players.includes(room.me)) return;
-        if (isHost) { if (game.hostInput) game.hostInput(room.me, i); } else room.net.send(room.hostId(), { t: 'gi', i }, unreliable);
+        if (isHost) { if (game.hostInput) game.hostInput(room.me, i); return; }
+        room.inN = (room.inN || 0) + 1;
+        room.net.send(room.hostId(), unreliable ? { t: 'gi', i, n: room.inN, u: 1 } : { t: 'gi', i, n: room.inN }, unreliable);
       },
       chat(text) { room.sendChat(text); },
       rtt: () => (room.isHost ? 0 : room.rtt || 80),
+      // 방장 전용: 그 사람까지의 왕복 시간 (늦게 보이는 만큼 봐주는 판정에 씀)
+      rttOf: (id) => { if (id === room.me) return 0; const p = room.net.peers.get(id); return Math.min(400, (p && p.rtt) || 80); },
       end(ranking) { if (room.game === game) room.hostEnd(ranking); },
     };
     const game = new mod.default(api);
@@ -555,7 +579,7 @@ export class Room {
     if (this.kickArm && open && open.dataset.for === this.kickArm && open.dataset.n === String(list.length)) return;
     ul.innerHTML = list.map((p) => {
       const peer = this.net && this.net.peers.get(p.id);
-      const link = p.id === this.me ? '나' : peer ? (peer.mode === 'p2p' ? '직접 연결' : peer.mode === 'relay' ? '서버 중계' : '연결 중') : '';
+      const link = p.id === this.me ? '나' : peer ? (peer.mode === 'p2p' ? '직접 연결' : peer.mode === 'relay' ? '서버 중계' : '연결 중') + (peer.rtt ? ` · ${Math.round(peer.rtt)}ms` : '') : '';
       const wins = this.R.wins[p.id] ? `<span class="wins">${this.R.wins[p.id]}승</span>` : '';
       const armed = this.kickArm === p.id;
       const kick = this.isHost && p.id !== this.me && !armed ? `<button type="button" class="kick-btn" data-kick="${p.id}">내보내기</button>` : '';
@@ -609,8 +633,18 @@ export class Room {
     const s = this.root.querySelector('.net-state');
     if (!s || !this.net) return;
     const st = this.net.stats();
+    let lv = '';
     if (!this.net.peers.size) s.textContent = '서버 연결됨';
-    else s.textContent = [st.p2p && `직접 연결 ${st.p2p}`, st.relay && `서버 중계 ${st.relay}`, st.wait && `연결 중 ${st.wait}`].filter(Boolean).join(', ');
+    else if (this.isHost) {
+      s.textContent = '내가 방장 · ' + [st.p2p && `직접 ${st.p2p}`, st.relay && `중계 ${st.relay}`, st.wait && `연결 중 ${st.wait}`].filter(Boolean).join(', ');
+    } else {
+      const hp = this.net.peers.get(this.hostId());
+      const ms = hp && hp.rtt ? Math.round(hp.rtt) : 0;
+      const how = !hp ? '' : hp.mode === 'p2p' ? '직접 연결' : hp.mode === 'relay' ? '서버 중계' : '연결 중';
+      s.textContent = ms ? `방장까지 ${ms}ms · ${how}` : how;
+      lv = !ms ? '' : ms < 90 ? 'good' : ms < 180 ? 'ok' : 'bad';
+    }
+    s.dataset.lv = lv;
   }
 
   renderResult() {

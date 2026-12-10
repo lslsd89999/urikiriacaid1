@@ -217,7 +217,7 @@ server.on('upgrade', (req, socket) => {
     }
     if (m.t !== 'signal' && m.t !== 'relay') return;
     const out = JSON.stringify({ t: m.t, from: ws.info.id, d: m.d });
-    for (const w of same()) if (m.to === '*' || w.info.id === m.to) w.send(out);
+    for (const w of same()) if (m.to === '*' || w.info.id === m.to || (Array.isArray(m.to) && m.to.includes(w.info.id))) w.send(out);
   };
   ws.onclose = () => leave(ws);
 });

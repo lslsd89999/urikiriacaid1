@@ -193,7 +193,9 @@ export class Arena {
     const s = { t: Math.ceil(this.timeLeft * 10) / 10, ts: Math.round(performance.now()), p: [] };
     for (const p of this.ps.values()) {
       const f = (p.alive ? 1 : 0) | (p.dashT > 0 ? 2 : 0) | (p.frozen > 0 ? 4 : 0);
-      s.p.push([p.id, Math.round(p.x), Math.round(p.y), f, this.packExtra(p), [Math.round(p.vx), Math.round(p.vy)]]);
+      const sp = this.o.speed * p.speedMul;
+      const tv = p.frozen > 0 || !p.alive ? [0, 0] : [Math.round(p.ix * sp), Math.round(p.iy * sp)];
+      s.p.push([p.id, Math.round(p.x), Math.round(p.y), f, this.packExtra(p), [Math.round(p.vx), Math.round(p.vy)], tv]);
     }
     this.extraState(s);
     this.api.setState(s);
@@ -291,6 +293,7 @@ export class Arena {
 
   onState(s) {
     const at = performance.now();
+    if (s.ts !== undefined && this.latest && this.latest.ts !== undefined && s.ts <= this.latest.ts) return; // 늦게 도착한 옛날 상태는 버려요
     this.snaps.push({ at, ts: s.ts, s });
     if (this.snaps.length > 40) this.snaps.shift();
     this.latest = s;
@@ -353,6 +356,63 @@ export class Arena {
     return map;
   }
 
+  // 다른 사람들을 '지금' 위치로 그리기 (핑 차이 줄이기)
+  // 과거 위치를 그리면 핑만큼 상대가 뒤처져 보여서, 잡았는데 안 잡히거나 멀리서 잡히는 일이 생겨요.
+  // 방장이 보낸 마지막 위치 + 속도 + 그 사람이 누르고 있는 방향으로, 내 입력이 방장에게 닿는 시점까지 앞당겨 그려요.
+  // 새 상태가 오면 생기는 작은 차이는 0.1초 동안 부드럽게 흡수해요.
+  present(now, dt) {
+    const last = this.snaps[this.snaps.length - 1];
+    if (!last || last.ts === undefined || this.base === undefined) return null;
+    const o = this.o;
+    const target = now - this.base + (this.api.rtt ? this.api.rtt() : 0);
+    const h = clamp((target - last.ts) / 1000, 0, o.horizon || 0.25);
+    const R = (this.pv ||= new Map());
+    const map = new Map();
+    const decay = Math.exp(-dt / 0.1);
+    for (const q of last.s.p) {
+      const id = q[0];
+      const f = q[3];
+      const [x, y] = (f & 1) && h > 0 ? this.extrapolate(q, h) : [q[1], q[2]];
+      let r = R.get(id);
+      if (!r) { r = { ox: 0, oy: 0, q, ts: last.ts }; R.set(id, r); }
+      r.ox *= decay; r.oy *= decay;
+      if (r.ts !== last.ts) {
+        // 새 상태 도착: 예전 상태로 계산한 '지금' 위치와의 차이만 넘겨받아 순간이동 없이 이어 그려요
+        const ho = clamp((target - r.ts) / 1000, 0, o.horizon || 0.25);
+        const [px, py] = (r.q[3] & 1) && ho > 0 ? this.extrapolate(r.q, ho) : [r.q[1], r.q[2]];
+        r.ox += px - x; r.oy += py - y;
+        if (Math.hypot(r.ox, r.oy) > 140) { r.ox = 0; r.oy = 0; }
+        r.q = q; r.ts = last.ts;
+      }
+      map.set(id, { id, x: x + r.ox, y: y + r.oy, f, ex: q[4] });
+    }
+    return map;
+  }
+
+  extrapolate(q, h) {
+    const o = this.o;
+    let x = q[1], y = q[2];
+    const v = q[5] || [0, 0], tv = o.extrap === 'vel' ? null : q[6];
+    let vx = v[0], vy = v[1];
+    const f = q[3];
+    const step = 1 / 60;
+    let dash = f & 2 ? o.dashTime * 0.5 : 0;
+    for (let t = 0; t < h - 1e-6; t += step) {
+      const d = Math.min(step, h - t);
+      if (f & 4) { const k = Math.pow(0.8, d / 0.033); vx *= k; vy *= k; }
+      else if (dash > 0) dash -= d;
+      else if (tv) { const k = Math.min(1, d * o.accel); vx += (tv[0] - vx) * k; vy += (tv[1] - vy) * k; }
+      x += vx * d; y += vy * d;
+      if (o.walls) { x = clamp(x, PR, W - PR); y = clamp(y, PR, H - PR); }
+      for (const [ox, oy, ow, oh] of this.map) {
+        const nx = clamp(x, ox, ox + ow), ny = clamp(y, oy, oy + oh);
+        const dx = x - nx, dy = y - ny, dd = Math.hypot(dx, dy);
+        if (dd < PR && dd > 0.01) { x = nx + (dx / dd) * PR; y = ny + (dy / dd) * PR; }
+      }
+    }
+    return [x, y];
+  }
+
   // ===== 내 캐릭터 예측 (클라이언트 구역) =====
   // 내 화면에서는 키를 누르는 즉시 내 캐릭터를 움직이고, 방장(서버 구역)이 보낸 진짜 위치로 부드럽게 맞춰요.
   predict(now, i, dt) {
@@ -405,14 +465,14 @@ export class Arena {
       else if (key !== this.lastIn || now - this.lastSend > 150) { this.api.input(i, true); }
       if (i.a || key !== this.lastIn || now - this.lastSend > 150) { this.lastIn = key; this.lastSend = now; }
     }
-    const view = this.interp(now);
+    const view = (this.o.present !== false && this.present(now, dt)) || this.interp(now);
     if (!view) return;
     if (inp) {
       const P = this.predict(now, inp, dt);
       const mine = view.get(this.api.me);
       if (P && mine) { mine.x = P.x; mine.y = P.y; }
     }
-    if (window.__trace) { const a = view.get(this.api.me); const o = [...view.values()].find((q) => q.id !== this.api.me); window.__trace.push([now, a && a.x, o && o.x]); }
+    if (window.__trace) { const a = view.get(this.api.me); const o = [...view.values()].find((q) => q.id !== this.api.me); window.__trace.push([now, a && a.x, o && o.x, performance.timeOrigin + now, a && a.y, o && o.y]); }
     this.view = view;
     const c = this.ctx;
     if (!this.bg) this.buildBg();

@@ -9,6 +9,9 @@ const ICE = [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
 ];
 const P2P_TIMEOUT = 7000;
+// 위치처럼 계속 새로 오는 데이터는, 보내기 줄이 밀려 있으면 버려요.
+// (쌓아 두면 몇 초 전 위치가 줄줄이 도착해서 랙이 점점 심해져요)
+const UNREL_BUF = 8 * 1024;
 
 export class Net {
   static lag = Math.max(0, Math.min(1000, parseInt(new URLSearchParams(location.search).get('lag') || '0', 10) || 0));
@@ -23,12 +26,16 @@ export class Net {
 
   on(ev, fn) { (this.handlers[ev] ||= []).push(fn); }
   emit(ev, ...a) {
-    if (ev === 'message' && Net.lag) {
-      const d = Net.lag * (0.6 + Math.random() * 0.8);
-      setTimeout(() => this.emitNow(ev, ...a), d);
-      return;
-    }
+    if (ev === 'message' && Net.lag) { this.lagged('in', () => this.emitNow(ev, ...a)); return; }
     this.emitNow(ev, ...a);
+  }
+  // 테스트용 지연(?lag=ms): 받는 쪽·보내는 쪽 모두 늦추고 순서는 지켜요 (실제 네트워크처럼)
+  lagged(dir, fn) {
+    const now = performance.now();
+    const k = 'lag_' + dir;
+    const at = Math.max(this[k] || 0, now + Net.lag * (0.75 + Math.random() * 0.5));
+    this[k] = at;
+    setTimeout(fn, at - now);
   }
   emitNow(ev, ...a) { (this.handlers[ev] || []).forEach((f) => { try { f(...a); } catch (e) { console.error(e); } }); }
 
@@ -156,33 +163,42 @@ export class Net {
   // ---------- 보내기 ----------
   // unreliable=true 이면 순서/재전송 보장 없는 빠른 채널(위치 같은 연속 데이터용)
   send(to, data, unreliable) {
+    if (Net.lag && !this.lagPass) { this.lagged('out', () => { this.lagPass = true; try { this.send(to, data, unreliable); } finally { this.lagPass = false; } }); return; }
     const p = this.peers.get(to);
     if (!p) return;
     if (p.mode === 'p2p') {
       const ch = unreliable && p.unr && p.unr.readyState === 'open' ? p.unr : p.rel;
       if (ch && ch.readyState === 'open') {
-        if (unreliable && ch.bufferedAmount > 200000) return;
+        if (unreliable && ch.bufferedAmount > UNREL_BUF) return;
         try { ch.send(JSON.stringify(data)); return; } catch {}
       }
     }
+    this.relay(to, data, unreliable);
+  }
+
+  relay(to, data, unreliable) {
+    if (unreliable && this.ws && this.ws.bufferedAmount > UNREL_BUF) return;
     this.wsSend({ t: 'relay', to, d: data });
   }
 
   broadcast(data, unreliable) {
+    if (Net.lag && !this.lagPass) { this.lagged('out', () => { this.lagPass = true; try { this.broadcast(data, unreliable); } finally { this.lagPass = false; } }); return; }
     const relayOnly = [];
     let s;
     for (const p of this.peers.values()) {
       if (p.mode === 'p2p') {
         const ch = unreliable && p.unr && p.unr.readyState === 'open' ? p.unr : p.rel;
         if (ch && ch.readyState === 'open') {
-          if (unreliable && ch.bufferedAmount > 200000) continue;
+          if (unreliable && ch.bufferedAmount > UNREL_BUF) continue;
           try { ch.send(s ||= JSON.stringify(data)); continue; } catch {}
         }
       }
       relayOnly.push(p.id);
     }
-    if (relayOnly.length === this.peers.size && relayOnly.length > 1) this.wsSend({ t: 'relay', to: '*', d: data });
-    else for (const id of relayOnly) this.wsSend({ t: 'relay', to: id, d: data });
+    // 중계는 한 번만 보내고 서버가 나눠 줘요 (사람 수만큼 보내면 올리기 속도가 모자라요)
+    if (!relayOnly.length) return;
+    if (relayOnly.length === this.peers.size) this.relay('*', data, unreliable);
+    else this.relay(relayOnly.length === 1 ? relayOnly[0] : relayOnly, data, unreliable);
   }
 
   stats() {

@@ -39,11 +39,14 @@ export default class Mugunghwa extends Arena {
       }
     } else if (this.phase === 'turn') {
       this.turnT -= dt;
-      if (this.turnT <= 0) { this.phase = 'look'; this.lookT = 1.6 + this.rand() * 1.6; }
+      if (this.turnT <= 0) { this.phase = 'look'; this.lookT = 1.6 + this.rand() * 1.6; this.lookE = 0; }
     } else if (this.phase === 'look') {
       this.lookT -= dt;
+      this.lookE += dt;
       for (const p of this.ps.values()) {
         if (p.done || p.back > 0) continue;
+        // 핑 보정: 뒤돌아본 걸 늦게 본 사람은 그 핑만큼 멈출 시간을 더 줘요
+        if (this.lookE < this.api.rttOf(p.id) / 1000) continue;
         const sp = Math.hypot(p.vx, p.vy);
         if (sp > 32 || p.dashT > 0) {
           p.caught++;

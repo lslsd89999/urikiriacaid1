@@ -24,9 +24,40 @@ export default {
       return env.ADMIN.get(env.ADMIN.idFromName('admin')).fetch(req);
     }
     if (url.pathname === '/health') return new Response('ok');
+    if (url.pathname === '/api/ice') return json({ iceServers: await iceServers(env), turn: !!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) });
     return env.ASSETS.fetch(req);
   },
 };
+
+// ===================== TURN (직접 연결이 막힌 곳에서도 UDP로 빠르게) =====================
+// Cloudflare 대시보드 > Realtime > TURN Server 에서 키를 만들고
+// Worker 비밀값 TURN_KEY_ID, TURN_KEY_API_TOKEN 을 넣으면 켜져요. 없으면 STUN만 써요.
+const STUN_ONLY = [
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+];
+let iceCache = { at: 0, list: null };
+async function iceServers(env) {
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return STUN_ONLY;
+  if (iceCache.list && Date.now() - iceCache.at < 6 * 3600 * 1000) return iceCache.list;
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ ttl: 86400 }),
+    });
+    if (!r.ok) throw new Error('turn ' + r.status);
+    const d = await r.json();
+    let list = Array.isArray(d.iceServers) ? d.iceServers : d.iceServers ? [d.iceServers] : [];
+    // 53번 포트 주소는 일부 브라우저가 거부해서 빼요
+    list = list.map((x) => ({ ...x, urls: [].concat(x.urls).filter((u) => !/:53\b/.test(u)) })).filter((x) => x.urls.length);
+    if (!list.length) throw new Error('empty');
+    iceCache = { at: Date.now(), list };
+    return list;
+  } catch {
+    return STUN_ONLY;
+  }
+}
 
 // ===================== 게임별 방 =====================
 export class Lobby {

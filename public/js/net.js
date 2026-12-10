@@ -4,11 +4,24 @@ import { saveDid } from './fp.js';
 // - WebRTC DataChannel: 친구끼리 직접 연결 (빠름)
 // 각 상대마다 직접 연결이 되면 P2P로, 안 되면 자동으로 서버 중계로 보냅니다.
 
-const ICE = [
+const STUN = [
   { urls: 'stun:stun.cloudflare.com:3478' },
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
 ];
-const P2P_TIMEOUT = 7000;
+// 서버가 TURN 정보를 주면 그걸 써요 (학교·회사 와이파이처럼 직접 연결이 막힌 곳에서도 UDP로 빠르게)
+let ICE = STUN, iceAt = 0, iceTurn = false;
+async function loadIce() {
+  if (Date.now() - iceAt < 3 * 3600 * 1000) return;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 3000);
+    const r = await fetch('/api/ice', { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(t);
+    const d = await r.json();
+    if (Array.isArray(d.iceServers) && d.iceServers.length) { ICE = d.iceServers; iceTurn = !!d.turn; iceAt = Date.now(); }
+  } catch { /* STUN만 써요 */ }
+}
+const P2P_TIMEOUT = 9000;
 // 위치처럼 계속 새로 오는 데이터는, 보내기 줄이 밀려 있으면 버려요.
 // (쌓아 두면 몇 초 전 위치가 줄줄이 도착해서 랙이 점점 심해져요)
 const UNREL_BUF = 8 * 1024;
@@ -39,7 +52,13 @@ export class Net {
   }
   emitNow(ev, ...a) { (this.handlers[ev] || []).forEach((f) => { try { f(...a); } catch (e) { console.error(e); } }); }
 
-  connect() {
+  async connect() {
+    if (!this.forceRelay) await loadIce();
+    return this.open();
+  }
+  static get turn() { return iceTurn; }
+
+  open() {
     return new Promise((resolve, reject) => {
       const q = new URLSearchParams({
         game: this.opts.game, max: String(this.opts.max), name: this.opts.name, color: this.opts.color,
@@ -115,7 +134,10 @@ export class Net {
       for (const ch of [p.rel, p.unr]) {
         ch.onmessage = (ev) => { let d; try { d = JSON.parse(ev.data); } catch { return; } this.emit('message', p.id, d); };
       }
-      p.rel.onopen = () => { p.mode = 'p2p'; this.emit('peers'); };
+      p.rel.onopen = () => {
+        p.mode = 'p2p'; this.emit('peers');
+        this.checkVia(p); setTimeout(() => this.checkVia(p), 4000);
+      };
       p.rel.onclose = () => { if (this.peers.get(p.id) === p) { p.mode = 'relay'; this.emit('peers'); } };
       pc.onicecandidate = (ev) => { if (ev.candidate) this.wsSend({ t: 'signal', to: p.id, d: { c: ev.candidate } }); };
       pc.onconnectionstatechange = () => {
@@ -151,6 +173,20 @@ export class Net {
         else p.pending.push(d.c);
       }
     } catch (e) { /* 실패하면 중계로 넘어감 */ }
+  }
+
+  // 직접 연결인지, TURN 서버를 거치는지 확인 (표시용)
+  async checkVia(p) {
+    try {
+      const st = await p.pc.getStats();
+      let pair = null;
+      st.forEach((r) => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); });
+      if (!pair) st.forEach((r) => { if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected)) pair = r; });
+      if (!pair) return;
+      const l = st.get(pair.localCandidateId), r = st.get(pair.remoteCandidateId);
+      const via = (l && l.candidateType === 'relay') || (r && r.candidateType === 'relay') ? 'turn' : 'direct';
+      if (p.via !== via) { p.via = via; this.emit('peers'); }
+    } catch {}
   }
 
   dropPeer(p) {
@@ -202,10 +238,10 @@ export class Net {
   }
 
   stats() {
-    let p2p = 0, relay = 0, wait = 0;
+    let p2p = 0, turn = 0, relay = 0, wait = 0;
     for (const p of this.peers.values()) {
-      if (p.mode === 'p2p') p2p++; else if (p.mode === 'relay') relay++; else wait++;
+      if (p.mode === 'p2p') { if (p.via === 'turn') turn++; else p2p++; } else if (p.mode === 'relay') relay++; else wait++;
     }
-    return { p2p, relay, wait };
+    return { p2p, turn, relay, wait };
   }
 }

@@ -139,6 +139,15 @@ public/js/games/       게임 26종 (arena.js는 움직이는 게임 공통 엔�
 - **핑 표시**: 방 위쪽 막대에 '방장까지 ○○ms · 직접 연결/서버 중계'가 초록(90ms 미만)·노랑·빨강(180ms 이상) 점과 함께 보여요. 참가자 목록에도 사람별 핑이 나와요.
 - 테스트할 때 주소 끝에 `?lag=80`을 붙이면 보내고 받는 메시지를 각각 80ms 정도 늦춰서 느린 인터넷을 흉내 낼 수 있어요.
 
+## TURN 서버 켜기 (서버 중계로 핑이 높을 때)
+
+학교·회사 와이파이처럼 친구끼리 직접 연결이 막힌 곳에서는 '서버 중계'로 넘어가는데, 이 길은 게임 서버를 두 번 거쳐서 느려요. Cloudflare TURN을 켜면 UDP로 한 번만 거쳐서 훨씬 빨라요. 한 달 1,000GB까지 무료예요 (게임 데이터는 한 시간에 수십 MB 정도).
+
+1. Cloudflare 대시보드 > **Realtime** > **TURN Server** > 키 만들기
+2. 나오는 **Key ID**와 **API Token**을 복사 (토큰은 한 번만 보여요)
+3. **Workers & Pages** > urikiriacaid1 > **Settings** > **Variables and Secrets** 에서 비밀값(Secret) 두 개 추가: `TURN_KEY_ID`, `TURN_KEY_API_TOKEN`
+4. 저장(배포)하면 끝. 게임방 위쪽에 'TURN 경유'로 보이면 켜진 거예요.
+
 ## 3D 저격전
 
 - 외부 3D 라이브러리 없이 직접 만든 작은 WebGL 엔진(`public/js/games/s3d/gl.js`)으로 그려요. 맵·캐릭터·저격총 모델은 `s3d/world.js`에 코드로 만들어져 있어요.

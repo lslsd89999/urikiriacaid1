@@ -81,6 +81,11 @@ async function admin(req, res, url) {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.end('ok'); return; }
+  if (url.pathname === '/api/ice') {
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], turn: false }));
+    return;
+  }
   if (url.pathname.startsWith('/api/admin/')) { admin(req, res, url); return; }
   let p = decodeURIComponent(url.pathname);
   if (p.endsWith('/')) p += 'index.html';

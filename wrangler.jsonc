@@ -23,5 +23,6 @@
   // 관리자 비밀번호. 이 파일은 공개 저장소에 올라가므로 누구나 볼 수 있어요.
   // 바꾸려면 Cloudflare 대시보드 > Workers > urikiriacaid1 > Settings > Variables and Secrets 에서
   // ADMIN_SECRET 이라는 이름의 Secret 을 추가하세요. (ADMIN_SECRET 이 있으면 이 값보다 우선해요)
+  // TURN을 쓰려면 대시보드에서 비밀값 TURN_KEY_ID, TURN_KEY_API_TOKEN 을 추가하세요 (README 참고)
   "vars": { "ADMIN_PASSWORD": "0x00" }
 }

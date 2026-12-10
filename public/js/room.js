@@ -50,6 +50,8 @@ function makeTicker(ms, fn) {
   }
 }
 
+const linkName = (p) => !p ? '' : p.mode === 'p2p' ? (p.via === 'turn' ? 'TURN 경유' : '직접 연결') : p.mode === 'relay' ? '서버 중계' : '연결 중';
+
 export class Room {
   constructor(meta, profile, root, { room, onExit }) {
     this.meta = meta;
@@ -501,7 +503,7 @@ export class Room {
         <button class="btn-ghost back" type="button">나가기</button>
         <div class="room-title"><span class="room-icon">${icon(m.id)}</span><h2>${esc(m.name)}</h2><span class="room-no"></span></div>
         <div class="room-tools">
-          <span class="net-state" title="직접 연결: WebRTC P2P / 서버 중계: 직접 연결이 막혀서 서버를 거쳐 전달"></span>
+          <span class="net-state" title="직접 연결: 친구와 바로 연결 / TURN 경유: 직접 연결이 막혀서 TURN 서버로 빠르게 전달 / 서버 중계: 둘 다 안 돼서 게임 서버를 거쳐 전달(가장 느림)"></span>
           <button class="btn-ghost mute" type="button" aria-pressed="${sfx.muted}">${sfx.muted ? '소리 꺼짐' : '소리 켜짐'}</button>
         </div>
       </header>
@@ -579,7 +581,7 @@ export class Room {
     if (this.kickArm && open && open.dataset.for === this.kickArm && open.dataset.n === String(list.length)) return;
     ul.innerHTML = list.map((p) => {
       const peer = this.net && this.net.peers.get(p.id);
-      const link = p.id === this.me ? '나' : peer ? (peer.mode === 'p2p' ? '직접 연결' : peer.mode === 'relay' ? '서버 중계' : '연결 중') + (peer.rtt ? ` · ${Math.round(peer.rtt)}ms` : '') : '';
+      const link = p.id === this.me ? '나' : peer ? linkName(peer) + (peer.rtt ? ` · ${Math.round(peer.rtt)}ms` : '') : '';
       const wins = this.R.wins[p.id] ? `<span class="wins">${this.R.wins[p.id]}승</span>` : '';
       const armed = this.kickArm === p.id;
       const kick = this.isHost && p.id !== this.me && !armed ? `<button type="button" class="kick-btn" data-kick="${p.id}">내보내기</button>` : '';
@@ -636,11 +638,11 @@ export class Room {
     let lv = '';
     if (!this.net.peers.size) s.textContent = '서버 연결됨';
     else if (this.isHost) {
-      s.textContent = '내가 방장 · ' + [st.p2p && `직접 ${st.p2p}`, st.relay && `중계 ${st.relay}`, st.wait && `연결 중 ${st.wait}`].filter(Boolean).join(', ');
+      s.textContent = '내가 방장 · ' + [st.p2p && `직접 ${st.p2p}`, st.turn && `TURN ${st.turn}`, st.relay && `중계 ${st.relay}`, st.wait && `연결 중 ${st.wait}`].filter(Boolean).join(', ');
     } else {
       const hp = this.net.peers.get(this.hostId());
       const ms = hp && hp.rtt ? Math.round(hp.rtt) : 0;
-      const how = !hp ? '' : hp.mode === 'p2p' ? '직접 연결' : hp.mode === 'relay' ? '서버 중계' : '연결 중';
+      const how = linkName(hp);
       s.textContent = ms ? `방장까지 ${ms}ms · ${how}` : how;
       lv = !ms ? '' : ms < 90 ? 'good' : ms < 180 ? 'ok' : 'bad';
     }

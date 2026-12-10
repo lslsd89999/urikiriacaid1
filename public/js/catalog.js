@@ -28,6 +28,11 @@ const ICONS = {
   spider: `<svg viewBox="0 0 64 64"><g stroke="#1A1633" stroke-width="4" stroke-linecap="round" fill="none"><path d="M32 34L14 22 6 30M32 34L12 34 4 44M32 34L14 46 10 58M32 34L50 22 58 30M32 34L52 34 60 44M32 34L50 46 54 58"/></g><circle cx="32" cy="34" r="13" fill="#3A355A" ${S}/><circle cx="32" cy="34" r="7" fill="#8EDB3B"/></svg>`,
   chess: `<svg viewBox="0 0 64 64"><g stroke="#1A1633" stroke-width="3" stroke-linejoin="round"><path d="M20 10v10M15 14h10" fill="none"/><path d="M12 46c-5-9 1-18 8-18s13 9 8 18z" fill="#fff"/><path d="M8 56v-4q0-4 4-4h16q4 0 4 4v4z" fill="#fff"/><path d="M36 46c1-7 7-9 8-14l-4 3c-2 1-4 0-4.5-1.5-.5-2 .5-3.5 2.5-5l5-4-1-3c4-.5 8 1 10 4.5 3.5 6 4.5 12 4.5 20z" fill="#2B2640"/><path d="M34 56v-4q0-4 4-4h16q4 0 4 4v4z" fill="#2B2640"/></g></svg>`,
   snipe3d: `<svg viewBox="0 0 64 64"><path d="M6 44l30-10 4 4-28 14z" fill="#6B4E32" stroke="#1A1633" stroke-width="3" stroke-linejoin="round"/><path d="M34 33l24-8" stroke="#1A1633" stroke-width="4" stroke-linecap="round"/><rect x="18" y="26" width="16" height="7" rx="3" transform="rotate(-18 26 29)" fill="#2B2640" stroke="#1A1633" stroke-width="3"/><circle cx="48" cy="14" r="9" fill="#fff" stroke="#1A1633" stroke-width="3"/><path d="M48 7v14M41 14h14" stroke="#FF5A3C" stroke-width="2.5"/></svg>`,
+  blocks: `<svg viewBox="0 0 64 64"><g ${S}><rect x="8" y="40" width="12" height="12" fill="#4FB3FF"/><rect x="20" y="40" width="12" height="12" fill="#4FB3FF"/><rect x="32" y="40" width="12" height="12" fill="#4FB3FF"/><rect x="44" y="40" width="12" height="12" fill="#4FB3FF"/><rect x="20" y="16" width="12" height="12" fill="#9A6BFF"/><rect x="8" y="28" width="12" height="12" fill="#9A6BFF"/><rect x="20" y="28" width="12" height="12" fill="#9A6BFF"/><rect x="32" y="28" width="12" height="12" fill="#9A6BFF"/><rect x="44" y="16" width="12" height="12" fill="#FFC21A"/><rect x="44" y="28" width="12" height="12" fill="#FFC21A"/></g><path d="M50 4v7M46 8l4 4 4-4" stroke="#1A1633" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`,
+  onecard: `<svg viewBox="0 0 64 64"><g ${S}><rect x="8" y="12" width="28" height="40" rx="4" fill="#fff" transform="rotate(-14 22 32)"/><rect x="26" y="10" width="30" height="42" rx="4" fill="#fff" transform="rotate(10 41 31)"/></g><text x="41" y="38" font-family="Black Han Sans, sans-serif" font-size="20" text-anchor="middle" fill="#FF5A3C" transform="rotate(10 41 31)">1</text><path d="M16 26l3 5 3-5-3-4z" fill="#1A1633" transform="rotate(-14 22 32)"/></svg>`,
+  mafia: `<svg viewBox="0 0 64 64"><circle cx="50" cy="13" r="8" fill="#FFE27A" ${S}/><circle cx="54" cy="10" r="6" fill="#2440CF"/><g ${S}><path d="M8 42q24 8 48 0" fill="none"/><path d="M12 42q-4-18 6-22 8-3 14 2 6-5 14-2 10 4 6 22" fill="#2B2640"/><path d="M14 36h36" stroke="#FF5A3C" stroke-width="5"/><path d="M4 44q28 12 56 0" fill="none"/></g></svg>`,
+  halli: `<svg viewBox="0 0 64 64"><g ${S}><rect x="6" y="20" width="24" height="34" rx="4" fill="#fff"/><path d="M34 46q0-18 14-18t14 18z" fill="#FFC21A"/><path d="M32 46h32" fill="none"/><circle cx="48" cy="24" r="3.5" fill="#FFC21A"/></g><g stroke="#1A1633" stroke-width="2.5"><circle cx="13" cy="29" r="4" fill="#FF5A3C"/><circle cx="23" cy="29" r="4" fill="#FF5A3C"/><circle cx="18" cy="37" r="4" fill="#FF5A3C"/><circle cx="13" cy="45" r="4" fill="#FF5A3C"/><circle cx="23" cy="45" r="4" fill="#FF5A3C"/></g><path d="M40 14l-3-5M48 12V6M56 14l3-5" stroke="#1A1633" stroke-width="3" stroke-linecap="round"/></svg>`,
+  wordchain: `<svg viewBox="0 0 64 64"><path d="M4 8h30v18H16l-6 6v-6H4z" fill="#fff" ${S}/><path d="M30 34h30v18h-6v6l-6-6H30z" fill="#8EDB3B" ${S}/><text x="19" y="22" font-family="Black Han Sans, sans-serif" font-size="12" text-anchor="middle" fill="#1A1633">기차</text><text x="45" y="48" font-family="Black Han Sans, sans-serif" font-size="12" text-anchor="middle" fill="#1A1633">차표</text><path d="M26 26q4 6 10 8" stroke="#1A1633" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="3 4"/></svg>`,
 };
 
 export const GAMES = [
@@ -87,7 +92,7 @@ export const GAMES = [
     rules: ['한 명만 빼고 모두 같은 제시어를 받아요. 제시어를 모르는 사람이 라이어예요.', '차례대로 제시어에 대한 힌트를 한 줄씩 말해요. 너무 쉬우면 라이어도 눈치채요!', '토론 후 라이어라고 생각하는 사람에게 투표해요.', '라이어가 지목되면 제시어를 맞힐 기회가 있어요. 맞히면 라이어 승리!'],
   },
   {
-    id: 'omok', name: '오목', genre: 'brain', color: '#F2C46B', min: 2, max: 8, time: '한 수 30초', ctrl: 'board',
+    id: 'omok', name: '오목', genre: 'table', color: '#F2C46B', min: 2, max: 8, time: '한 수 30초', ctrl: 'board',
     short: '돌 다섯 개를 먼저 한 줄로 놓으면 승리.',
     rules: ['두 사람이 번갈아 바둑판에 돌을 놓아요. 흑이 먼저 둬요.', '가로, 세로, 대각선 중 하나로 다섯 개를 먼저 이으면 승리!', '한 수에 30초가 지나면 차례가 넘어가요.', '3명 이상이면 이긴 사람은 남고, 다음 사람이 도전해요. 나머지는 구경해요.'],
   },
@@ -152,7 +157,7 @@ export const GAMES = [
     rules: ['거미 로봇이 누군가에게 달라붙어요. 로봇의 숫자가 0이 되면 붙어 있는 사람이 탈락해요.', '던지기 버튼(스페이스)을 누르면 바라보는 쪽으로 로봇을 던져요. 맞은 사람에게 붙어요.', '빗나가면 바닥에 떨어진 로봇이 가장 가까운 사람에게 기어가요. 던진 사람에게는 1초 동안 안 와요.', '라운드마다 한 명씩 탈락하고, 마지막까지 남은 사람이 승리!'],
   },
   {
-    id: 'chess', name: '체스', genre: 'brain', color: '#C9A27A', min: 2, max: 8, time: '한 사람당 5분', ctrl: 'chess',
+    id: 'chess', name: '체스', genre: 'table', color: '#C9A27A', min: 2, max: 8, time: '한 사람당 5분', ctrl: 'chess',
     short: '진짜 체스 규칙 그대로. 상대 킹을 체크메이트하면 승리.',
     rules: ['말을 누르면 갈 수 있는 칸이 점으로 보여요. 그 칸을 누르면 움직여요. 백이 먼저 둬요.', '캐슬링, 앙파상, 폰 승진(퀸·룩·비숍·나이트 중 선택)까지 모두 돼요.', '각자 5분, 한 수 둘 때마다 3초가 늘어나요. 시간이 다 되면 져요.', '무승부 제안과 기권 버튼이 있어요. 3명 이상이면 이긴 사람이 남고 다음 사람이 도전해요.'],
   },
@@ -160,6 +165,31 @@ export const GAMES = [
     id: 'snipe3d', name: '3D 저격전', genre: 'versus', color: '#7FB8E8', min: 1, max: 8, time: '4분 또는 15킬', ctrl: 'fps',
     short: '1인칭 3D 맵에서 저격총으로 겨루는 개인전.',
     rules: ['마을, 저격탑 3개, 급수탑이 있는 3D 맵에서 모두가 서로의 적이에요. 계단으로 높은 곳에 올라갈 수 있어요.', '조준경(우클릭)을 켜야 정확해요. 그냥 쏘면 총알이 많이 퍼져요. 조준경은 살짝 흔들리고, Shift로 숨을 참으면 잠깐 멈춰요.', '머리를 맞히면 한 방, 몸은 두 방이에요. 한 발 쏠 때마다 노리쇠를 당겨야 해서 1초쯤 걸리고, 5발 쏘면 재장전해요.', '죽으면 3.5초 뒤 다시 나타나요. 4분 안에 15킬을 먼저 하거나, 시간이 끝났을 때 킬이 가장 많은 사람이 승리!'],
+  },
+  {
+    id: 'blocks', name: '블록 쌓기 대전', genre: 'versus', color: '#4FB3FF', min: 1, max: 8, time: '살아남는 만큼', ctrl: 'blocks',
+    short: '테트리스처럼 줄을 지우면 상대에게 방해 줄이 가요.',
+    rules: ['떨어지는 블록을 돌리고 옮겨서 가로줄을 꽉 채우면 그 줄이 사라져요.', '한 번에 2줄 이상 지우면 다른 사람 보드 아래에 방해 줄이 올라가요. 4줄은 4줄, 연속으로 지우면(콤보) 더 많이 보내요.', '내게 올 방해 줄은 보드 왼쪽 빨간 막대로 보여요. 그 전에 줄을 지우면 막을 수 있어요.', '블록이 맨 위까지 차면 탈락. 20초마다 빨라져요. 마지막까지 남은 사람이 승리!'],
+  },
+  {
+    id: 'onecard', name: '원카드', genre: 'table', color: '#E23D6D', min: 2, max: 6, time: '약 5분', ctrl: 'cards',
+    short: '같은 무늬나 숫자를 내서 카드를 먼저 다 털면 승리.',
+    rules: ['맨 위 카드와 무늬나 숫자가 같은 카드를 한 장 내요. 낼 카드가 없으면 한 장 가져가요.', '공격 카드: 2는 2장, A는 3장, 스페이드 A는 5장, 흑백 조커는 5장, 컬러 조커는 7장을 먹여요. 공격 카드로 받아치면 쌓여서 넘어가요.', '7은 무늬 바꾸기, J는 다음 사람 건너뛰기, Q는 방향 바꾸기, K는 한 장 더 내기예요.', '카드가 1장 남으면 "원카드!" 버튼을 먼저 눌러야 해요. 남이 먼저 누르면 1장 벌칙. 카드가 16장이 되면 파산이에요.'],
+  },
+  {
+    id: 'mafia', name: '마피아', genre: 'brain', color: '#A79BFF', min: 4, max: 10, time: '약 10분', ctrl: 'chat',
+    short: '밤에는 마피아가 몰래 한 명을 노리고, 낮에는 투표로 마피아를 찾아요.',
+    rules: ['시작하면 각자 몰래 역할을 받아요. 마피아, 의사, 경찰, 시민이 있어요. 마피아끼리는 서로를 알아요.', '밤: 마피아는 없앨 사람을, 의사는 살릴 사람을, 경찰은 조사할 사람을 골라요. 마피아끼리는 밤에 몰래 대화할 수 있어요.', '낮: 밤에 일어난 일이 공개되고 모두 대화해요. 그 다음 마피아 같은 사람에게 투표해서 가장 많이 받은 사람을 내보내요.', '마피아를 모두 찾으면 시민 승리, 마피아 수가 시민 수와 같아지면 마피아 승리!'],
+  },
+  {
+    id: 'halli', name: '할리갈리', genre: 'table', color: '#FFC21A', min: 2, max: 6, time: '약 3분', ctrl: 'bell',
+    short: '같은 과일이 딱 5개 보이면 종을 먼저 치세요!',
+    rules: ['차례대로 내 카드 더미에서 한 장씩 뒤집어요. 카드에는 과일이 1~5개 그려져 있어요.', '펼쳐진 맨 위 카드들 중 한 과일이 합쳐서 딱 5개가 되면 종을 쳐요. 먼저 친 사람이 펼쳐진 카드를 모두 가져가요.', '5개가 아닌데 치면 다른 사람들에게 카드를 한 장씩 줘야 해요.', '카드가 떨어지면 탈락. 마지막까지 남거나 3분 뒤 카드가 가장 많은 사람이 승리!'],
+  },
+  {
+    id: 'wordchain', name: '끝말잇기', genre: 'brain', color: '#8EDB3B', min: 2, max: 8, time: '약 5분', ctrl: 'words',
+    short: '앞 사람 단어의 끝 글자로 시작하는 단어를 이어 가요.',
+    rules: ['차례가 되면 앞 단어의 마지막 글자로 시작하는 두 글자 이상의 단어를 입력해요. 두음법칙(녀→여, 리→이, 라→나 등)도 돼요.', '이미 나온 단어는 다시 쓸 수 없어요. 시간은 점점 줄어들어요.', '말도 안 되는 단어가 나오면 "그런 말 없어요!"를 눌러요. 다른 사람 절반 이상이 누르면 무효가 되고 그 사람이 목숨을 잃어요. (3명 이상 남았을 때만)', '시간 안에 못 말해도 목숨을 잃어요. 목숨 2개를 다 잃으면 탈락, 마지막까지 남은 사람이 승리!'],
   },
 ];
 
@@ -179,6 +209,10 @@ export const CTRL_TEXT = {
   arrows: '방향키나 WASD로 조립, 숫자 키나 쏘기 버튼으로 발사. 폰은 화면의 방향 버튼을 눌러요.',
   fence: '←→로 앞뒤 이동, 스페이스로 찌르기, ↑로 막기. 폰은 조이스틱 좌우로 이동, 위로 올리면 막기, 찌르기 버튼.',
   drive: '↑ 가속, ↓ 브레이크, ←→ 핸들, 스페이스 부스터. 폰은 조이스틱으로 가고 싶은 방향을 가리키면 그쪽으로 달려요.',
+  blocks: '←→ 이동, ↑나 X 오른쪽 돌리기, Z 왼쪽 돌리기, ↓ 천천히 내리기, 스페이스 바로 내리기, C 홀드. 폰·패드는 아래 버튼을 눌러요.',
+  cards: '낼 카드를 눌러요. 낼 게 없으면 "한 장 가져오기"를 눌러요.',
+  bell: '내 차례에 "뒤집기"(스페이스), 과일이 5개면 종(엔터나 화면의 종)을 눌러요.',
+  words: '입력칸에 단어를 쓰고 엔터. 이상한 단어엔 "그런 말 없어요!" 버튼.',
 };
 
 export function icon(id) { return ICONS[id] || ''; }
@@ -197,5 +231,6 @@ export const GENRES = [
   { id: 'survive', name: '살아남기', desc: '마지막까지 버티는 사람이 승리.' },
   { id: 'versus', name: '대결·스포츠', desc: '실력으로 붙는 한판 승부.' },
   { id: 'quick', name: '순발력·눈치', desc: '손이 빠르거나, 눈치가 빠르거나.' },
+  { id: 'table', name: '카드·보드게임', desc: '둘러앉아 하던 그 게임들.', order: ['onecard', 'halli', 'omok', 'chess'] },
   { id: 'brain', name: '머리 쓰기·말하기', desc: '생각하고, 말하고, 속이는 게임.' },
 ];

@@ -4,6 +4,7 @@
 export const GAME_IDS = [
   'tag', 'bomb', 'paint', 'sumo', 'tron', 'dodge', 'coin', 'nunchi', 'reaction', 'draw', 'liar', 'omok',
   'mugunghwa', 'soccer', 'ox', 'fencing', 'f1', 'chairs', 'watergun', 'beans', 'minefield', 'sniper', 'discs', 'spider', 'chess', 'snipe3d',
+  'blocks', 'onecard', 'mafia', 'halli', 'wordchain',
 ];
 
 export const KICK_BLOCK_MS = 5 * 60 * 1000; // 방장에게 내보내진 사람은 5분 동안 그 방에 다시 못 들어감

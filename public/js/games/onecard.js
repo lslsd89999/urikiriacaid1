@@ -264,19 +264,19 @@ export default class OneCard {
 
   send(c, suit) {
     if (!this.myTurn()) return;
-    this.api.input(suit ? { play: c, suit } : { play: c });
-    // 바로 반응: 내 손에서 먼저 빼 두기
+    // 바로 반응: 내 손에서 먼저 빼 두기 (방장은 결과가 같은 순간에 돌아오니까 보내기 전에 바꿔요)
     this.v.hand = this.v.hand.filter((x) => x !== c);
     this.v.turn = null;
     this.api.sfx('place');
+    this.api.input(suit ? { play: c, suit } : { play: c });
     this.render();
   }
 
   doDraw() {
     if (!this.myTurn()) return;
-    this.api.input({ draw: 1 });
     this.v.turn = null;
     this.api.sfx('click');
+    this.api.input({ draw: 1 });
     this.render();
   }
 

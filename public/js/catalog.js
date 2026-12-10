@@ -33,6 +33,11 @@ const ICONS = {
   mafia: `<svg viewBox="0 0 64 64"><circle cx="50" cy="13" r="8" fill="#FFE27A" ${S}/><circle cx="54" cy="10" r="6" fill="#2440CF"/><g ${S}><path d="M8 42q24 8 48 0" fill="none"/><path d="M12 42q-4-18 6-22 8-3 14 2 6-5 14-2 10 4 6 22" fill="#2B2640"/><path d="M14 36h36" stroke="#FF5A3C" stroke-width="5"/><path d="M4 44q28 12 56 0" fill="none"/></g></svg>`,
   halli: `<svg viewBox="0 0 64 64"><g ${S}><rect x="6" y="20" width="24" height="34" rx="4" fill="#fff"/><path d="M34 46q0-18 14-18t14 18z" fill="#FFC21A"/><path d="M32 46h32" fill="none"/><circle cx="48" cy="24" r="3.5" fill="#FFC21A"/></g><g stroke="#1A1633" stroke-width="2.5"><circle cx="13" cy="29" r="4" fill="#FF5A3C"/><circle cx="23" cy="29" r="4" fill="#FF5A3C"/><circle cx="18" cy="37" r="4" fill="#FF5A3C"/><circle cx="13" cy="45" r="4" fill="#FF5A3C"/><circle cx="23" cy="45" r="4" fill="#FF5A3C"/></g><path d="M40 14l-3-5M48 12V6M56 14l3-5" stroke="#1A1633" stroke-width="3" stroke-linecap="round"/></svg>`,
   wordchain: `<svg viewBox="0 0 64 64"><path d="M4 8h30v18H16l-6 6v-6H4z" fill="#fff" ${S}/><path d="M30 34h30v18h-6v6l-6-6H30z" fill="#8EDB3B" ${S}/><text x="19" y="22" font-family="Black Han Sans, sans-serif" font-size="12" text-anchor="middle" fill="#1A1633">기차</text><text x="45" y="48" font-family="Black Han Sans, sans-serif" font-size="12" text-anchor="middle" fill="#1A1633">차표</text><path d="M26 26q4 6 10 8" stroke="#1A1633" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="3 4"/></svg>`,
+  apple: `<svg viewBox="0 0 64 64"><g ${S}><circle cx="22" cy="38" r="14" fill="#FF4B5C"/><circle cx="44" cy="30" r="14" fill="#FF4B5C"/><path d="M44 16q2-8 8-9" fill="none"/></g><path d="M44 16q-8-6-12 0 6 4 12 0z" fill="#7BD148" stroke="#1A1633" stroke-width="2.5" stroke-linejoin="round"/><text x="22" y="44" font-family="Black Han Sans, sans-serif" font-size="16" text-anchor="middle" fill="#fff">3</text><text x="44" y="36" font-family="Black Han Sans, sans-serif" font-size="16" text-anchor="middle" fill="#fff">7</text><rect x="4" y="12" width="56" height="44" rx="4" fill="none" stroke="#1A1633" stroke-width="2.5" stroke-dasharray="5 4"/></svg>`,
+  typing: `<svg viewBox="0 0 64 64"><g ${S}><rect x="4" y="26" width="56" height="30" rx="5" fill="#fff"/></g><g fill="#1A1633"><rect x="10" y="32" width="7" height="6" rx="1.5"/><rect x="20" y="32" width="7" height="6" rx="1.5"/><rect x="30" y="32" width="7" height="6" rx="1.5"/><rect x="40" y="32" width="7" height="6" rx="1.5"/><rect x="50" y="32" width="5" height="6" rx="1.5"/><rect x="14" y="42" width="36" height="6" rx="2"/></g><path d="M8 18h30" stroke="#1A1633" stroke-width="4" stroke-linecap="round"/><path d="M42 12v12" stroke="#FF5A3C" stroke-width="4" stroke-linecap="round"/><text x="22" y="14" font-family="Black Han Sans, sans-serif" font-size="11" text-anchor="middle" fill="#1A1633">가나다</text></svg>`,
+  bingo: `<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="6" fill="#fff" ${S}/><path d="M23 6v52M41 6v52M6 23h52M6 41h52" stroke="#1A1633" stroke-width="2.5"/><g fill="#FFC21A" stroke="#1A1633" stroke-width="2.5"><circle cx="14.5" cy="14.5" r="6"/><circle cx="32" cy="32" r="6"/><circle cx="49.5" cy="49.5" r="6"/></g><path d="M10 10l44 44" stroke="#FF5A3C" stroke-width="4" stroke-linecap="round"/></svg>`,
+  baseball: `<svg viewBox="0 0 64 64"><circle cx="24" cy="36" r="18" fill="#fff" ${S}/><path d="M12 22q8 14 0 28M36 22q-8 14 0 28" stroke="#FF5A3C" stroke-width="2.5" fill="none" stroke-dasharray="3 3"/><g ${S}><rect x="38" y="6" width="22" height="14" rx="4" fill="#FFC21A"/></g><text x="49" y="17" font-family="Black Han Sans, sans-serif" font-size="10" text-anchor="middle" fill="#1A1633">1S2B</text></svg>`,
+  mines: `<svg viewBox="0 0 64 64"><g ${S}><rect x="6" y="6" width="52" height="52" rx="4" fill="#C9C6D6"/><rect x="6" y="32" width="26" height="26" fill="#fff"/><rect x="32" y="32" width="26" height="26" fill="#fff"/></g><text x="19" y="52" font-family="Black Han Sans, sans-serif" font-size="16" text-anchor="middle" fill="#2440CF">1</text><text x="45" y="52" font-family="Black Han Sans, sans-serif" font-size="16" text-anchor="middle" fill="#3FAE4A">2</text><circle cx="45" cy="19" r="7" fill="#1A1633"/><path d="M45 8v22M34 19h22M37 11l16 16M53 11L37 27" stroke="#1A1633" stroke-width="2.5" stroke-linecap="round"/><path d="M16 26V10l10 4-10 4" fill="#FF5A3C" stroke="#1A1633" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
 };
 
 export const GAMES = [
@@ -191,6 +196,31 @@ export const GAMES = [
     short: '앞 사람 단어의 끝 글자로 시작하는 단어를 이어 가요.',
     rules: ['차례가 되면 앞 단어의 마지막 글자로 시작하는 두 글자 이상의 단어를 입력해요. 두음법칙(녀→여, 리→이, 라→나 등)도 돼요.', '이미 나온 단어는 다시 쓸 수 없어요. 시간은 점점 줄어들어요.', '말도 안 되는 단어가 나오면 "그런 말 없어요!"를 눌러요. 다른 사람 절반 이상이 누르면 무효가 되고 그 사람이 목숨을 잃어요. (3명 이상 남았을 때만)', '시간 안에 못 말해도 목숨을 잃어요. 목숨 2개를 다 잃으면 탈락, 마지막까지 남은 사람이 승리!'],
   },
+  {
+    id: 'apple', name: '사과 게임', genre: 'quick', color: '#FF4B5C', min: 1, max: 10, time: '2분', ctrl: 'drag',
+    short: '사과를 네모로 묶어서 숫자 합이 10이 되면 터져요.',
+    rules: ['모두 똑같은 사과밭을 받아요. 사과마다 1~9 숫자가 적혀 있어요.', '손가락이나 마우스로 끌어서 네모를 그려요. 네모 안 사과 숫자의 합이 딱 10이면 사과가 사라지고 개수만큼 점수를 받아요.', '네모는 몇 개를 묶어도 돼요. 많이 묶을수록 점수가 커요.', '2분 뒤 점수가 가장 높은 사람이 승리!'],
+  },
+  {
+    id: 'typing', name: '타자 대결', genre: 'quick', color: '#7FB8E8', min: 1, max: 10, time: '5문장', ctrl: 'type',
+    short: '같은 문장을 누가 먼저 정확하게 치나 겨뤄요.',
+    rules: ['매 라운드 모두 같은 문장이 나와요. 속담, 잰말놀이, 재미있는 문장이 섞여 있어요.', '문장을 그대로 똑같이 쳐야 끝나요. 틀린 글자는 빨갛게 보여요. 붙여넣기는 안 돼요.', '먼저 끝낸 순서대로 점수를 받고, 내 타수도 알려 줘요.', '시간은 각자 화면에서 재서 핑과 상관없어요. 5문장 합계로 순위를 정해요.'],
+  },
+  {
+    id: 'bingo', name: '빙고', genre: 'table', color: '#FFE27A', min: 2, max: 8, time: '약 3분', ctrl: 'bingo',
+    short: '1~25 숫자판에서 차례로 부르고, 3줄을 먼저 완성하면 빙고!',
+    rules: ['처음 15초 동안 내 빙고판의 숫자 배치를 섞을 수 있어요.', '차례가 되면 내 판에서 숫자 하나를 눌러 불러요. 그 숫자는 모두의 판에서 지워져요.', '가로, 세로, 대각선으로 한 줄이 다 지워지면 1줄이에요.', '3줄을 먼저 만든 사람이 승리! 동시에 3줄이면 같이 1등이에요.'],
+  },
+  {
+    id: 'baseball', name: '숫자야구', genre: 'brain', color: '#C8F59A', min: 1, max: 10, time: '3라운드', ctrl: 'keypad',
+    short: '숨겨진 숫자를 스트라이크·볼 힌트로 가장 빨리 맞혀요.',
+    rules: ['서로 다른 숫자로 된 비밀 번호를 모두가 동시에 맞혀요. 1·2라운드는 3자리, 3라운드는 4자리예요.', '숫자와 자리가 모두 맞으면 스트라이크(S), 숫자만 맞고 자리가 다르면 볼(B)이에요. 예: 정답 123에 135를 치면 1S 1B.', '숫자 칩을 눌러 "아닌 숫자"로 표시해 두면 생각하기 쉬워요. 이 표시는 나만 봐요.', '먼저 맞힌 순서대로 3·2·1점. 세 라운드 합계로 순위를 정해요.'],
+  },
+  {
+    id: 'mines', name: '지뢰찾기 대결', genre: 'brain', color: '#C9C6D6', min: 1, max: 10, time: '최대 4분', ctrl: 'mines',
+    short: '똑같은 지뢰밭을 누가 먼저 다 여나 겨뤄요.',
+    rules: ['모두 같은 판을 받고, 가운데 빈 곳은 처음부터 열려 있어요.', '숫자는 주변 8칸에 있는 지뢰 개수예요. 지뢰가 없는 칸을 모두 열면 끝!', '깃발은 우클릭, 길게 누르기, 또는 깃발 버튼으로 꽂아요. 숫자를 누르면 주변을 한 번에 열어요(깃발 수가 맞을 때).', '지뢰를 밟으면 5초 동안 못 움직여요. 먼저 다 연 순서대로, 못 끝내면 많이 연 순서대로 순위가 정해져요.'],
+  },
 ];
 
 export const CTRL_TEXT = {
@@ -213,6 +243,11 @@ export const CTRL_TEXT = {
   cards: '낼 카드를 눌러요. 낼 게 없으면 "한 장 가져오기"를 눌러요.',
   bell: '내 차례에 "뒤집기"(스페이스), 과일이 5개면 종(엔터나 화면의 종)을 눌러요.',
   words: '입력칸에 단어를 쓰고 엔터. 이상한 단어엔 "그런 말 없어요!" 버튼.',
+  drag: '손가락이나 마우스로 끌어서 네모를 그려요.',
+  type: '입력칸에 문장을 그대로 쳐요.',
+  bingo: '내 차례에 빙고판의 숫자를 눌러요.',
+  keypad: '화면 숫자 버튼이나 키보드 숫자, 엔터로 확인.',
+  mines: '누르면 열기, 우클릭·길게 누르기·깃발 버튼으로 깃발.',
 };
 
 export function icon(id) { return ICONS[id] || ''; }
@@ -231,6 +266,6 @@ export const GENRES = [
   { id: 'survive', name: '살아남기', desc: '마지막까지 버티는 사람이 승리.' },
   { id: 'versus', name: '대결·스포츠', desc: '실력으로 붙는 한판 승부.' },
   { id: 'quick', name: '순발력·눈치', desc: '손이 빠르거나, 눈치가 빠르거나.' },
-  { id: 'table', name: '카드·보드게임', desc: '둘러앉아 하던 그 게임들.', order: ['onecard', 'halli', 'omok', 'chess'] },
+  { id: 'table', name: '카드·보드게임', desc: '둘러앉아 하던 그 게임들.', order: ['onecard', 'halli', 'bingo', 'omok', 'chess'] },
   { id: 'brain', name: '머리 쓰기·말하기', desc: '생각하고, 말하고, 속이는 게임.' },
 ];

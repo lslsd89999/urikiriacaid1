@@ -11,7 +11,7 @@ const STUN = [
 // 서버가 TURN 정보를 주면 그걸 써요 (학교·회사 와이파이처럼 직접 연결이 막힌 곳에서도 UDP로 빠르게)
 let ICE = STUN, iceAt = 0, iceTurn = false;
 async function loadIce() {
-  if (Date.now() - iceAt < 3 * 3600 * 1000) return;
+  if (Date.now() - iceAt < 3600 * 1000) return;
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 3000);

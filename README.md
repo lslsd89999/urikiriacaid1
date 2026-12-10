@@ -143,11 +143,13 @@ public/js/games/       게임 26종 (arena.js는 움직이는 게임 공통 엔�
 
 학교·회사 와이파이처럼 친구끼리 직접 연결이 막힌 곳에서는 '서버 중계'로 넘어가는데, 이 길은 게임 서버를 두 번 거쳐서 느려요. TURN을 켜면 UDP로 가까운 TURN 서버를 한 번만 거쳐요. 둘 중 하나만 하면 돼요.
 
-**A. 카드 없이: Metered Open Relay (한 달 20GB 무료)**
-1. https://dashboard.metered.ca/signup?tool=turnserver 에서 이메일로 가입
-2. 대시보드에서 앱 이름(예: `urikiri` → `urikiri.metered.live`)과 **API Key** 확인
-3. Cloudflare **Workers & Pages** > urikiriacaid1 > **Settings** > **Variables and Secrets** 에서 Secret 두 개 추가: `METERED_APP`(앱 이름), `METERED_API_KEY`
-4. 저장(배포)하면 끝. 4명이 모두 TURN을 써도 한 시간에 200MB 정도라, 한 달 수십 시간은 놀 수 있어요.
+**A. 카드 없이: Hugging Face 토큰으로 Cloudflare TURN (한 달 10GB 무료)**
+1. https://huggingface.co/join 에서 이메일로 가입
+2. https://huggingface.co/settings/tokens 에서 토큰 만들기 (종류 **Read**), `hf_`로 시작하는 값 복사
+3. Cloudflare **Workers & Pages** > urikiriacaid1 > **Settings** > **Variables and Secrets** 에서 Secret 추가: 이름 `HF_TOKEN`, 값은 복사한 토큰
+4. 저장(배포)하면 끝. TURN을 거쳐 받는 사람 한 명이 한 시간에 40MB 정도라, 한 달에 200시간 넘게 놀 수 있어요.
+
+(다른 방법: Metered Open Relay를 쓰려면 `METERED_APP`, `METERED_API_KEY` 를 넣어요.)
 
 **B. 카드가 있으면: Cloudflare TURN (한 달 1,000GB 무료)**
 1. Cloudflare 대시보드 > **Realtime** > **TURN Server** > 키 만들기

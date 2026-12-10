@@ -44,10 +44,26 @@ const STUN_ONLY = [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
 ];
 let iceCache = { at: 0, list: null };
-const hasTurn = (env) => !!((env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) || (env.METERED_APP && env.METERED_API_KEY));
+const hasTurn = (env) => !!((env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) || env.HF_TOKEN || (env.METERED_APP && env.METERED_API_KEY));
+const cleanIce = (d) => {
+  let list = Array.isArray(d) ? d : Array.isArray(d && d.iceServers) ? d.iceServers : d && d.iceServers ? [d.iceServers] : [];
+  // 53번 포트 주소는 일부 브라우저가 거부해서 빼요
+  list = list.filter((x) => x && x.urls).map((x) => ({ ...x, urls: [].concat(x.urls).filter((u) => !/:53\b/.test(u)) })).filter((x) => x.urls.length);
+  if (!list.some((x) => x.urls.some((u) => /^turns?:/.test(u)))) throw new Error('no turn');
+  return list;
+};
 async function iceServers(env) {
   if (!hasTurn(env)) return STUN_ONLY;
-  if (iceCache.list && Date.now() - iceCache.at < 6 * 3600 * 1000) return iceCache.list;
+  if (iceCache.list && Date.now() - iceCache.at < 2 * 3600 * 1000) return iceCache.list;
+  // 카드 없이: Hugging Face 토큰으로 Cloudflare TURN (한 달 10GB 무료). 비밀값 HF_TOKEN
+  if (env.HF_TOKEN && !(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN)) {
+    try {
+      const r = await fetch('https://fastrtc-turn-service.hf.space/credentials?ttl=86400', { headers: { authorization: `Bearer ${env.HF_TOKEN}` } });
+      if (!r.ok) throw new Error('hf ' + r.status);
+      iceCache = { at: Date.now(), list: cleanIce(await r.json()) };
+      return iceCache.list;
+    } catch { if (!(env.METERED_APP && env.METERED_API_KEY)) return STUN_ONLY; }
+  }
   // 카드 없이 쓸 수 있는 Metered Open Relay (한 달 20GB 무료): 비밀값 METERED_APP, METERED_API_KEY
   if (!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN)) {
     try {

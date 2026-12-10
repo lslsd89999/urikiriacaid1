@@ -81,6 +81,7 @@ async function admin(req, res, url) {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.end('ok'); return; }
+  if (url.pathname === '/api/where') { res.setHeader('content-type', 'application/json'); res.end('{"edge":"","lobby":""}'); return; }
   if (url.pathname === '/api/ice') {
     res.setHeader('content-type', 'application/json');
     res.end(JSON.stringify({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], turn: false }));

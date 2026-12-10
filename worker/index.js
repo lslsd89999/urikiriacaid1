@@ -24,7 +24,14 @@ export default {
       return env.ADMIN.get(env.ADMIN.idFromName('admin')).fetch(req);
     }
     if (url.pathname === '/health') return new Response('ok');
-    if (url.pathname === '/api/ice') return json({ iceServers: await iceServers(env), turn: !!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) });
+    if (url.pathname === '/api/ice') return json({ iceServers: await iceServers(env), turn: hasTurn(env) });
+    if (url.pathname === '/api/where') {
+      // 연결 경로 확인: 내가 붙은 Cloudflare 위치 + 게임 서버(Durable Object)가 있는 위치
+      const game = cleanGame(url.searchParams.get('game')) || 'tag';
+      let lobby = '';
+      try { lobby = (await (await env.LOBBY.get(env.LOBBY.idFromName(game)).fetch('https://lobby/where')).json()).colo; } catch {}
+      return json({ edge: (req.cf && req.cf.colo) || '', lobby });
+    }
     return env.ASSETS.fetch(req);
   },
 };
@@ -37,9 +44,23 @@ const STUN_ONLY = [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
 ];
 let iceCache = { at: 0, list: null };
+const hasTurn = (env) => !!((env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) || (env.METERED_APP && env.METERED_API_KEY));
 async function iceServers(env) {
-  if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return STUN_ONLY;
+  if (!hasTurn(env)) return STUN_ONLY;
   if (iceCache.list && Date.now() - iceCache.at < 6 * 3600 * 1000) return iceCache.list;
+  // 카드 없이 쓸 수 있는 Metered Open Relay (한 달 20GB 무료): 비밀값 METERED_APP, METERED_API_KEY
+  if (!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN)) {
+    try {
+      const app = String(env.METERED_APP).replace(/^https?:\/\//, '').replace(/\.metered\.live.*$/, '');
+      const r = await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(env.METERED_API_KEY)}`);
+      if (!r.ok) throw new Error('metered ' + r.status);
+      const d = await r.json();
+      const list = (Array.isArray(d) ? d : d.iceServers || []).filter((x) => x && x.urls);
+      if (!list.length) throw new Error('empty');
+      iceCache = { at: Date.now(), list: [STUN_ONLY[0], ...list] };
+      return iceCache.list;
+    } catch { return STUN_ONLY; }
+  }
   try {
     const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
       method: 'POST',
@@ -81,6 +102,16 @@ export class Lobby {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/ws') return this.connect(req, url);
+    if (url.pathname === '/where') {
+      // 이 게임 서버가 실제로 돌아가는 Cloudflare 위치
+      if (!this.colo) {
+        try {
+          const t = await (await fetch('https://cloudflare.com/cdn-cgi/trace')).text();
+          this.colo = (t.match(/colo=([A-Z]+)/) || [])[1] || '';
+        } catch {}
+      }
+      return json({ colo: this.colo || '' });
+    }
     // 아래는 Admin Durable Object 에서만 부르는 내부 주소 (Worker는 /ws 만 이쪽으로 보냄)
     if (url.pathname === '/admin/list') {
       return json(this.live().map(([, a]) => ({ id: a.id, name: a.name, color: a.color, room: a.room, joinedAt: a.joinedAt, ip: a.ip, fp: a.fp, did: a.did })));

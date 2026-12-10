@@ -169,6 +169,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; font-synt
 .room-title h2 { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .room-no { flex: none; font-size: 13px; font-weight: 700; background: #fff; color: var(--ink); border-radius: 999px; padding: 1px 10px; }
 .room-tools { display: flex; align-items: center; gap: 10px; }
+.net-route { margin-top: 8px; font-size: 12.5px; color: var(--ink); opacity: .7; }
 .net-state { font-size: 12.5px; text-align: right; color: rgba(255,255,255,.85); white-space: nowrap; }
 .net-state[data-lv]:not([data-lv=""])::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; border: 2px solid #fff; vertical-align: -1px; }
 .net-state[data-lv="good"]::before { background: #8EDB3B; }

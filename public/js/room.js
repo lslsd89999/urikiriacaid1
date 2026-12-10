@@ -50,6 +50,8 @@ function makeTicker(ms, fn) {
   }
 }
 
+const CITY = { ICN: '서울', NRT: '도쿄', HND: '도쿄', KIX: '오사카', FUK: '후쿠오카', OKA: '오키나와', HKG: '홍콩', TPE: '타이베이', KHH: '가오슝', SIN: '싱가포르', MNL: '마닐라', BKK: '방콕', SYD: '시드니', LAX: '로스앤젤레스', SJC: '산호세', SFO: '샌프란시스코', SEA: '시애틀', PDX: '포틀랜드', DEN: '덴버', DFW: '댈러스', ORD: '시카고', IAD: '워싱턴', EWR: '뉴어크', ATL: '애틀랜타', MIA: '마이애미', FRA: '프랑크푸르트', AMS: '암스테르담', LHR: '런던', CDG: '파리', BOM: '뭄바이' };
+const cityOf = (c) => (CITY[c] ? `${CITY[c]}(${c})` : c);
 const linkName = (p) => !p ? '' : p.mode === 'p2p' ? (p.via === 'turn' ? 'TURN 경유' : '직접 연결') : p.mode === 'relay' ? '서버 중계' : '연결 중';
 
 export class Room {
@@ -104,6 +106,7 @@ export class Room {
       for (const id of this.net.peers.keys()) this.net.send(id, { t: 'ping', c: performance.now() });
       this.renderNet();
     }, 1500);
+    this.showRoute();
     if (this.net.blockedRoom) this.toast(`${this.net.blockedRoom}번 방에서 내보내져서 다른 방으로 왔어요`);
   }
 
@@ -513,6 +516,7 @@ export class Room {
             <div class="panel-head"><h3>참가자 <span class="count"></span></h3><button class="btn-small invite" type="button">초대 링크 복사</button></div>
             <ul class="players"></ul>
             <p class="lobby-msg"></p>
+            <p class="net-route" hidden></p>
           </section>
           <section class="panel howto" style="--g:${m.color}">
             <h3>이렇게 놀아요</h3>
@@ -552,6 +556,17 @@ export class Room {
       this.sendChat(inp.value);
       inp.value = '';
     };
+  }
+
+  // 연결 경로 표시 (핑이 높을 때 원인을 알 수 있게)
+  async showRoute() {
+    try {
+      const d = await (await fetch(`/api/where?game=${this.meta.id}`, { cache: 'no-store' })).json();
+      const el2 = this.root.querySelector('.net-route');
+      if (!el2 || !d.edge) return;
+      el2.textContent = `연결 경로: 내 쪽 Cloudflare ${cityOf(d.edge)} → 게임 서버 ${d.lobby ? cityOf(d.lobby) : '확인 중'}`;
+      el2.hidden = false;
+    } catch {}
   }
 
   setLobbyMsg(t) { const m = this.root.querySelector('.lobby-msg'); if (m) m.textContent = t; }

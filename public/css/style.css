@@ -922,6 +922,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; font-synt
 .wc-form input { flex: 1; min-width: 0; font: 700 20px var(--body); padding: 10px 14px; border: var(--line); border-radius: 12px; }
 .wc-form input:disabled { background: #EFEDF6; }
 .wc-form.mine input { outline: 4px solid var(--sun); }
+.wc-dict { margin: 0; font-size: 12.5px; color: rgba(255,255,255,.75); }
 .wc-err { margin: 0; min-height: 20px; color: #fff; font-weight: 700; text-shadow: 1px 1px 0 var(--ink); }
 .wc-obj { font: 700 16px var(--body); background: var(--tomato); color: #fff; border: var(--line); border-radius: 12px; padding: 8px 16px; box-shadow: var(--pop); }
 .wc-obj:disabled { background: #8C8AA3; box-shadow: none; }

@@ -22,6 +22,43 @@ export function dueum(ch) {
 }
 export const starts = (word) => { const l = word[word.length - 1]; const d = dueum(l); return d === l ? [l] : [l, d]; };
 
+// ===== 끝투(KKuTu) 단어 사전 =====
+// 가나다순으로 정렬된 34만여 단어. 방장만 받아서 검사해요 (한 번 받으면 브라우저가 기억해요).
+let DICT = null, DICT_P = null;
+export function loadDict() {
+  if (DICT) return Promise.resolve(DICT);
+  if (!DICT_P) {
+    DICT_P = fetch('/data/kkutu-ko.txt').then((r) => { if (!r.ok) throw new Error('dict ' + r.status); return r.text(); })
+      .then((t) => { DICT = t.split('\n').filter(Boolean); return DICT; })
+      .catch((e) => { DICT_P = null; throw e; });
+  }
+  return DICT_P;
+}
+function lower(arr, w) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < w) lo = m + 1; else hi = m; } return lo; }
+export const inDict = (arr, w) => { const i = lower(arr, w); return arr[i] === w; };
+// 이 글자로 시작하는 단어들의 범위
+function rangeOf(arr, ch) { return [lower(arr, ch), lower(arr, String.fromCharCode(ch.charCodeAt(0) + 1))]; }
+// 이을 수 있는(아직 안 쓴) 단어 하나 찾기. 없으면 null
+export function findNext(arr, chars, used, random) {
+  const pool = [];
+  for (const ch of chars) { const [a, b] = rangeOf(arr, ch); if (b > a) pool.push([a, b]); }
+  const total = pool.reduce((n, [a, b]) => n + b - a, 0);
+  if (!total) return null;
+  const at = (k) => { for (const [a, b] of pool) { if (k < b - a) return arr[a + k]; k -= b - a; } return null; };
+  // 예시로 보여 줄 땐 짧고 쉬운 단어를 먼저 골라 봐요
+  if (random) for (let t = 0; t < 300; t++) { const w = at(Math.floor(Math.random() * total)); if (w && w.length <= 3 && !used.has(w)) return w; }
+  // 무작위 위치부터 훑어서 안 쓴 단어를 찾아요
+  let k = random ? Math.floor(Math.random() * total) : 0;
+  for (let step = 0; step < total; step++, k = (k + 1) % total) {
+    let off = k, idx = -1;
+    for (const [a, b] of pool) { if (off < b - a) { idx = a + off; break; } off -= b - a; }
+    const w = arr[idx];
+    if (w.length >= 2 && !used.has(w)) return w;
+    if (step > 4000) break;
+  }
+  return null;
+}
+
 export default class WordChain {
   constructor(api) {
     this.api = api;
@@ -33,10 +70,11 @@ export default class WordChain {
     const order = shuffle(this.api.players.map((p) => p.id).filter((id) => this.api.present(id)));
     const lives = Object.fromEntries(order.map((id) => [id, LIVES]));
     const first = STARTERS[Math.floor(Math.random() * STARTERS.length)];
-    this.H = { order, lives, out: {}, outOrder: [], chain: [{ w: first, id: null }], used: new Set([first]), turn: 0, timer: START_TIME, limit: START_TIME, obj: null, done: false, count: {} };
+    this.H = { order, lives, out: {}, outOrder: [], chain: [{ w: first, id: null }], used: new Set([first]), turn: 0, timer: START_TIME, limit: START_TIME, obj: null, done: false, count: {}, dict: 'loading' };
+    this.dictP = loadDict().then((d) => { this.dict = d; this.H.dict = 'ok'; }).catch(() => { this.dict = null; this.H.dict = 'off'; }).then(() => { if (this.started) this.pub(); });
   }
 
-  hostStart() { this.pub(); }
+  hostStart() { this.started = true; this.pub(); }
 
   alive() { return this.H.order.filter((id) => !this.H.out[id]); }
   cur() { return this.H.order[this.H.turn]; }
@@ -44,7 +82,7 @@ export default class WordChain {
 
   pub(extra = {}) {
     const h = this.H;
-    this.api.event({ k: 'st', order: h.order, lives: h.lives, out: h.out, chain: h.chain.slice(-14), turn: this.cur(), limit: h.limit, obj: h.obj ? { i: h.obj.i, n: h.obj.by.size, need: this.objNeed(h.obj) } : null, ...extra });
+    this.api.event({ k: 'st', order: h.order, lives: h.lives, out: h.out, chain: h.chain.slice(-14), turn: this.cur(), limit: h.limit, obj: h.obj ? { i: h.obj.i, n: h.obj.by.size, need: this.objNeed(h.obj) } : null, dict: h.dict, ...extra });
   }
 
   objNeed(o) { const others = this.alive().filter((id) => id !== o.author).length; return Math.max(1, Math.ceil(others / 2)); }
@@ -70,21 +108,30 @@ export default class WordChain {
     if (!h || h.done || !i || h.out[id]) return;
     if (i.obj !== undefined) return this.onObj(id, i.obj | 0);
     if (typeof i.word !== 'string' || id !== this.cur()) return;
+    // 사전을 아직 받는 중이면 다 받은 뒤에 검사해요
+    if (h.dict === 'loading') { this.dictP.then(() => this.hostInput(id, i)); return; }
     const w = i.word.replace(/\s+/g, '');
     const ok = starts(this.lastWord());
     let why = '';
-    if (!/^[가-힣]{2,10}$/.test(w)) why = '한글 두 글자 이상으로 써 주세요';
+    if (!/^[가-힣]{2,15}$/.test(w)) why = '한글 두 글자 이상으로 써 주세요';
     else if (!ok.includes(w[0])) why = `'${ok.join("' 또는 '")}'(으)로 시작해야 해요`;
     else if (h.used.has(w)) why = '이미 나온 단어예요';
+    else if (this.dict && !inDict(this.dict, w)) why = '끝투 사전에 없는 단어예요';
+    let kill = false;
+    if (!why && this.dict) {
+      // 한방 단어: 다음 사람이 이을 단어가 하나도 없는 단어
+      kill = !findNext(this.dict, starts(w), new Set([...h.used, w]), false);
+      if (kill && h.chain.filter((c) => !c.bad && c.id).length === 0) why = '첫 단어로는 한방 단어를 쓸 수 없어요';
+    }
     if (why) { this.api.eventTo(id, { k: 'reject', w, why }); return; }
     h.used.add(w);
     h.chain.push({ w, id });
     h.count[id] = (h.count[id] || 0) + 1;
-    // 이의 제기는 판정해 줄 사람이 2명 이상일 때만 (3명 이상 남았을 때)
-    h.obj = this.alive().length >= 3 ? { i: h.chain.length - 1, author: id, by: new Set(), t: 0 } : null;
+    // 사전이 있으면 사전이 판정해요. 사전을 못 받았을 때만 이의 제기 (3명 이상 남았을 때)
+    h.obj = !this.dict && this.alive().length >= 3 ? { i: h.chain.length - 1, author: id, by: new Set(), t: 0 } : null;
     h.limit = Math.max(MIN_TIME, h.limit - 0.5);
     this.next();
-    this.pub({ said: { id, w } });
+    this.pub({ said: { id, w, kill } });
   }
 
   onObj(by, idx) {
@@ -125,9 +172,10 @@ export default class WordChain {
     h.timer -= this.api.present(id) ? dt : dt * 4;
     if (Math.ceil(h.timer * 2) !== h.lastHalf) { h.lastHalf = Math.ceil(h.timer * 2); this.api.setState({ left: Math.max(0, Math.round(h.timer * 10) / 10) }); }
     if (h.timer <= 0) {
+      const hint = this.dict ? findNext(this.dict, starts(this.lastWord()), h.used, true) : null;
       this.loseLife(id, 'time');
       this.next();
-      this.pub({ timeout: id });
+      this.pub({ timeout: id, hint });
       this.checkEnd();
     }
   }
@@ -158,6 +206,7 @@ export default class WordChain {
         <div class="wc-timer"><i></i></div>
         <form class="wc-form"><input maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="단어"><button class="btn-small" type="submit">말하기</button></form>
         <p class="wc-err" aria-live="polite"></p>
+        <p class="wc-dict"></p>
         <button type="button" class="wc-obj" hidden></button>
       </div></div>`;
     this.$ = (s) => st.querySelector(s);
@@ -196,9 +245,10 @@ export default class WordChain {
       case 'st': {
         const wasMine = v.turn === me;
         Object.assign(v, { order: e.order, lives: e.lives, out: e.out, chain: e.chain, turn: e.turn, limit: e.limit, obj: e.obj });
-        if (e.said) this.api.sfx(e.said.id === me ? 'good' : 'chat');
+        v.dict = e.dict;
+        if (e.said) { this.api.sfx(e.said.kill ? 'boom' : e.said.id === me ? 'good' : 'chat'); if (e.said.kill) this.api.toast(`"${e.said.w}" 한방 단어! 이을 단어가 없어요`); }
         if (e.voided) { this.api.toast(`"${e.voided.w}" 무효! ${this.api.name(e.voided.id)} 님 목숨 -1`); this.api.sfx('bad'); }
-        if (e.timeout) this.api.toast(`${this.api.name(e.timeout)} 님 시간 초과! 목숨 -1`);
+        if (e.timeout) this.api.toast(`${this.api.name(e.timeout)} 님 시간 초과! 목숨 -1${e.hint ? ` (예: ${e.hint})` : ''}`);
         if (v.turn === me && !wasMine) { this.api.sfx('go'); this.focusSoon = true; }
         this.err('');
         break;
@@ -244,6 +294,7 @@ export default class WordChain {
     inp.placeholder = mine ? `${need.join(' / ')}(으)로 시작하는 단어` : v.turn ? `${this.api.name(v.turn)} 님이 생각 중…` : '';
     this.$('.wc-form').classList.toggle('mine', mine);
     if (mine && this.focusSoon) { this.focusSoon = false; setTimeout(() => inp.focus({ preventScroll: true }), 30); }
+    this.$('.wc-dict').textContent = v.dict === 'ok' ? '끝투 단어 사전(34만 단어)으로 검사해요' : v.dict === 'loading' ? '끝투 단어 사전을 불러오는 중…' : v.dict === 'off' ? '사전을 못 불러왔어요. 이상한 단어는 "그런 말 없어요!"로 걸러요' : '';
     // 이의 버튼
     const ob = this.$('.wc-obj');
     const o = v.obj;

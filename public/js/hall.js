@@ -62,7 +62,7 @@ export class Hall {
       }
     };
     ws.onopen = () => { this.retry = 0; this.lastWho = ''; this.sayWho(); };
-    this.pinger = setInterval(() => { if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
+    this.pinger = setInterval(() => { if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 20000);
     // 이름이 바뀌면 맨션 목록에도 알려요
     clearInterval(this.whoT);
     this.whoT = setInterval(() => this.sayWho(), 2500);
@@ -82,8 +82,12 @@ export class Hall {
   mentionable() {
     const me = this.getProfile().name.trim();
     const out = new Map();
-    for (const p of this.people || []) if (p.id !== this.you && p.name !== me) out.set(p.name, p);
-    for (const x of (this.recent || []).slice().reverse()) if (x.from !== this.you && x.name !== me && !out.has(x.name)) out.set(x.name, { id: x.from, name: x.name, color: x.color });
+    // 나(이 기기의 다른 탭 포함)는 빼요
+    const mine = (p) => p.id === this.you || (this.meDev && p.d === this.meDev) || p.name === me;
+    for (const p of this.people || []) if (!mine(p)) out.set(p.name, p);
+    // 최근에 말한 사람은 지금 접속해 있을 때만
+    const liveIds = new Set((this.people || []).map((p) => p.id));
+    for (const x of (this.recent || []).slice().reverse()) if (liveIds.has(x.from) && !mine({ id: x.from, name: x.name }) && !out.has(x.name)) out.set(x.name, { id: x.from, name: x.name, color: x.color });
     return [...out.values()];
   }
 
@@ -107,6 +111,7 @@ export class Hall {
     if (m.t === 'hello') {
       this.you = m.you;
       if (m.did) saveDid(m.did);
+      this.meDev = m.me || '';
       const log = this.$('.hall-log');
       log.innerHTML = m.log.length ? '' : '<p class="hall-empty">아직 아무 말도 없어요. 먼저 인사해 보세요!</p>';
       for (const x of m.log) this.add(x, true);

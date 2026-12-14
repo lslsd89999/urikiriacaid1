@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // 로컬 테스트용 서버 (설치할 것 없음: node dev-server.mjs)
 // Cloudflare Worker(worker/index.js)와 같은 규칙으로 방 배정, 시그널, 중계, 킥, 밴, 관리자 API를 처리해요.
 // 밴 목록은 .dev-bans.json 파일에 저장돼요. 관리자 비밀번호는 ADMIN_PASSWORD 환경변수 (기본 0x00).
@@ -58,7 +59,7 @@ async function admin(req, res, url) {
   const all = () => [...lobbies.entries()].flatMap(([game, set]) => [...set].map((w) => ({ game, ws: w, ...w.info })));
   if (p === 'login') return sendJson(res, { ok: true });
   const hallList = () => [...chatters].map((w) => ({ game: 'hall', room: 0, ws: w, id: w.chat.id, name: w.chat.name || '(이름 없음)', color: w.chat.color || '#C9C6D6', joinedAt: w.chat.joinedAt, ip: w.chat.ip, fp: w.chat.fp, did: w.chat.did }));
-  const hallKick = (w, msg) => { try { w.send(JSON.stringify(msg)); } catch {} try { w.close(); } catch {} chatters.delete(w); chatCast({ t: 'online', n: chatters.size }); chatCast({ t: 'people', list: chatPeople() }); };
+  const hallKick = (w, msg) => { try { w.send(JSON.stringify(msg)); } catch {} try { w.close(); } catch {} chatters.delete(w); chatCast({ t: 'online', n: chatOnline() }); chatCast({ t: 'people', list: chatPeople() }); };
   if (p === 'players') return sendJson(res, { players: [...hallList(), ...all()].map(({ ws, left, ...rest }) => rest) });
   if (p === 'kick' && body.game === 'hall') {
     let n = 0;
@@ -184,7 +185,8 @@ const chatLog = [];
 const hallKicks = new Map();
 const chatters = new Set();
 const chatCast = (obj) => { const s = JSON.stringify(obj); for (const w of chatters) w.send(s); };
-const chatPeople = () => [...chatters].filter((w) => w.chat.name).map((w) => ({ id: w.chat.id, name: w.chat.name, color: w.chat.color })).slice(0, 150);
+const chatPeople = () => [...new Map([...chatters].filter((w) => w.chat.name).map((w) => [w.chat.dh, { id: w.chat.id, name: w.chat.name, color: w.chat.color, d: w.chat.dh }])).values()].slice(0, 150);
+const chatOnline = () => new Set([...chatters].map((w) => w.chat.dh)).size;
 function chatConnect(req, socket, url) {
   const did = cleanId(url.searchParams.get('did')), fp = cleanId(url.searchParams.get('fp')), ip = ipOf(req);
   const ws = wsAccept(req, socket);
@@ -194,10 +196,11 @@ function chatConnect(req, socket, url) {
   const gaveDid = !ws.chat.did;
   if (gaveDid) ws.chat.did = newDid();
   const until = hallKicks.get(ws.chat.did) || 0;
+  ws.chat.dh = createHash('sha256').update('urikiri:' + ws.chat.did).digest('hex').slice(0, 10);
   if (until && until > Date.now()) { ws.send(JSON.stringify({ t: 'kicked', reason: '', until })); ws.close(); return; }
   chatters.add(ws);
-  ws.send(JSON.stringify({ t: 'hello', you: ws.chat.id, did: gaveDid ? ws.chat.did : undefined, log: chatLog, online: chatters.size, people: chatPeople() }));
-  chatCast({ t: 'online', n: chatters.size });
+  ws.send(JSON.stringify({ t: 'hello', you: ws.chat.id, me: ws.chat.dh, did: gaveDid ? ws.chat.did : undefined, log: chatLog, online: chatOnline(), people: chatPeople() }));
+  chatCast({ t: 'online', n: chatOnline() });
   ws.onmessage = (raw) => {
     if (raw.length > 2000) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
@@ -222,7 +225,7 @@ function chatConnect(req, socket, url) {
     chatLog.push(msg); while (chatLog.length > CHAT_KEEP) chatLog.shift();
     chatCast({ t: 'msg', m: msg });
   };
-  ws.onclose = () => { chatters.delete(ws); chatCast({ t: 'online', n: chatters.size }); chatCast({ t: 'people', list: chatPeople() }); };
+  ws.onclose = () => { chatters.delete(ws); chatCast({ t: 'online', n: chatOnline() }); chatCast({ t: 'people', list: chatPeople() }); };
 }
 
 server.on('upgrade', (req, socket) => {

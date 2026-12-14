@@ -372,15 +372,32 @@ export class ChatHub {
     return this.log;
   }
 
-  live() { return this.ctx.getWebSockets().filter((w) => { try { const a = w.deserializeAttachment(); return a && !a.left; } catch { return false; } }); }
+  // 지금 살아 있는 연결. 핑이 70초 넘게 없으면(폰이 잠들었거나 그냥 끊긴 경우) 유령으로 보고 정리해요
+  live() {
+    const now = Date.now();
+    return this.ctx.getWebSockets().filter((w) => {
+      let a; try { a = w.deserializeAttachment(); } catch { return false; }
+      if (!a || a.left) return false;
+      let ts = 0; try { const d = this.ctx.getWebSocketAutoResponseTimestamp(w); ts = d ? d.getTime() : 0; } catch {}
+      if (now - Math.max(ts, a.joinedAt || 0, a.seen || 0) > 70000) {
+        a.left = true;
+        try { w.serializeAttachment(a); w.close(4000, 'stale'); } catch {}
+        return false;
+      }
+      return true;
+    });
+  }
+
+  // 사람 수 = 기기 수 (같은 기기에서 탭을 여러 개 열어도 1명)
+  online() { const s = new Set(); for (const w of this.live()) { try { const a = w.deserializeAttachment(); s.add(a.dh || a.id); } catch {} } return s.size; }
 
   broadcast(obj) { const s = JSON.stringify(obj); for (const w of this.live()) { try { w.send(s); } catch {} } }
 
   // 맨션 목록용: 지금 접속해 있고 이름을 알려 준 사람들
   people() {
-    const out = [];
-    for (const w of this.live()) { try { const a = w.deserializeAttachment(); if (a.name) out.push({ id: a.id, name: a.name, color: a.color }); } catch {} }
-    return out.slice(0, 150);
+    const byDev = new Map();
+    for (const w of this.live()) { try { const a = w.deserializeAttachment(); if (a.name) byDev.set(a.dh || a.id, { id: a.id, name: a.name, color: a.color, d: a.dh || '' }); } catch {} }
+    return [...byDev.values()].slice(0, 150);
   }
 
   async fetch(req) {
@@ -438,9 +455,11 @@ export class ChatHub {
     const id = crypto.randomUUID().slice(0, 8);
     // 기기 ID가 없으면 여기서 만들어 줘요 (로비에만 있던 사람도 내보내기·차단이 기기 단위로 되게)
     const myDid = did || newDid();
-    server.serializeAttachment({ id, did: myDid, fp, ip, times: [], joinedAt: Date.now() });
-    server.send(JSON.stringify({ t: 'hello', you: id, did: did ? undefined : myDid, log: await this.history(), online: this.live().length, people: this.people() }));
-    this.broadcast({ t: 'online', n: this.live().length });
+    // 기기 표시(dh): 기기 ID를 그대로 보여 주지 않고 짧게 바꾼 값. 내 다른 탭을 '다른 사람'으로 세지 않게 써요
+    const dh = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('urikiri:' + myDid)))].slice(0, 5).map((b) => b.toString(16).padStart(2, '0')).join('');
+    server.serializeAttachment({ id, did: myDid, dh, fp, ip, times: [], joinedAt: Date.now() });
+    server.send(JSON.stringify({ t: 'hello', you: id, me: dh, did: did ? undefined : myDid, log: await this.history(), online: this.online(), people: this.people() }));
+    this.broadcast({ t: 'online', n: this.online() });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -449,8 +468,9 @@ export class ChatHub {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'who') {
       const a = ws.deserializeAttachment();
+      a.seen = Date.now();
       const name = String(m.name || '').trim() ? cleanName(m.name) : '';
-      if (a.name === name && a.color === cleanColor(m.color)) return;
+      if (a.name === name && a.color === cleanColor(m.color)) { ws.serializeAttachment(a); return; }
       a.name = name; a.color = cleanColor(m.color);
       ws.serializeAttachment(a);
       this.broadcast({ t: 'people', list: this.people() });
@@ -480,7 +500,7 @@ export class ChatHub {
 
   bye(ws) {
     try { const a = ws.deserializeAttachment(); if (a.left) return; a.left = true; ws.serializeAttachment(a); } catch {}
-    this.broadcast({ t: 'online', n: this.live().length });
+    this.broadcast({ t: 'online', n: this.online() });
     this.broadcast({ t: 'people', list: this.people() });
   }
   async webSocketClose(ws, code) { this.bye(ws); try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch {} }

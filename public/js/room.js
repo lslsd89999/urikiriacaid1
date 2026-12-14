@@ -47,6 +47,12 @@ const GAME_MODULES = {
   chosung: () => import('./games/chosung.js'),
   updown: () => import('./games/updown.js'),
   othello: () => import('./games/othello.js'),
+  zombie: () => import('./games/zombie.js'),
+  balloon: () => import('./games/balloon.js'),
+  yut: () => import('./games/yut.js'),
+  cannon: () => import('./games/cannon.js'),
+  golf: () => import('./games/golf.js'),
+  jenga: () => import('./games/jenga.js'),
   indian: () => import('./games/indian.js'),
   rps: () => import('./games/rps.js'),
 };

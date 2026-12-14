@@ -43,6 +43,12 @@ const ICONS = {
   updown: `<svg viewBox="0 0 64 64"><circle cx="30" cy="36" r="20" fill="#1A1633"/><path d="M42 20q6-8 12-4" stroke="#1A1633" stroke-width="3" fill="none"/><path d="M53 11l3-4M56 16l5-1M51 8l-1-5" stroke="#FF5A3C" stroke-width="3" stroke-linecap="round"/><text x="30" y="43" font-family="Black Han Sans, sans-serif" font-size="18" text-anchor="middle" fill="#FFC21A">37</text><path d="M8 10l5-6 5 6M8 54l5 6 5-6" stroke="#1A1633" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   othello: `<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="5" fill="#1F9D6B" ${S}/><path d="M32 6v52M6 32h52M19 6v52M45 6v52M6 19h52M6 45h52" stroke="#1A1633" stroke-width="1.6" opacity=".6"/><g stroke="#1A1633" stroke-width="2.5"><circle cx="25.5" cy="25.5" r="5" fill="#fff"/><circle cx="38.5" cy="38.5" r="5" fill="#fff"/><circle cx="38.5" cy="25.5" r="5" fill="#1A1633"/><circle cx="25.5" cy="38.5" r="5" fill="#1A1633"/></g></svg>`,
   indian: `<svg viewBox="0 0 64 64"><circle cx="32" cy="40" r="16" fill="#FFD7A8" ${S}/><rect x="22" y="6" width="20" height="28" rx="3" fill="#fff" ${S}/><text x="32" y="26" font-family="Black Han Sans, sans-serif" font-size="16" text-anchor="middle" fill="#E23D6D">7</text><circle cx="26" cy="42" r="2.2" fill="#1A1633"/><circle cx="38" cy="42" r="2.2" fill="#1A1633"/><path d="M27 49q5 3 10 0" stroke="#1A1633" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+  zombie: `<svg viewBox="0 0 64 64"><g ${S}><path d="M14 30l-8 4M14 38l-8 6" stroke-width="7" stroke="#1A1633"/><path d="M14 30l-8 4M14 38l-8 6" stroke-width="3.5" stroke="#8EDB3B"/><circle cx="34" cy="34" r="22" fill="#8EDB3B"/><circle cx="27" cy="30" r="5" fill="#fff"/><circle cx="41" cy="28" r="6.5" fill="#fff"/><path d="M26 44h16M29 41v6M34 41v6M39 41v6" stroke-width="2.5"/></g><circle cx="28" cy="31" r="2" fill="#E23D6D"/><circle cx="42" cy="29" r="2.5" fill="#E23D6D"/></svg>`,
+  balloon: `<svg viewBox="0 0 64 64"><g ${S}><path d="M32 8c13 0 21 10 21 21 0 13-10 23-21 23S11 42 11 29C11 18 19 8 32 8z" fill="#3D9BFF"/><path d="M32 52l-4 6h8z" fill="#3D9BFF"/><path d="M8 44c6 2 8 8 4 12M56 44c-6 2-8 8-4 12" fill="none" stroke="#7FD4FF" stroke-width="4"/></g><ellipse cx="24" cy="22" rx="5" ry="7" fill="#fff" opacity=".8" transform="rotate(-30 24 22)"/></svg>`,
+  yut: `<svg viewBox="0 0 64 64"><g ${S}><rect x="8" y="10" width="9" height="44" rx="4.5" fill="#F2D3A0"/><rect x="21" y="10" width="9" height="44" rx="4.5" fill="#B9784A"/><rect x="34" y="10" width="9" height="44" rx="4.5" fill="#F2D3A0"/><rect x="47" y="10" width="9" height="44" rx="4.5" fill="#F2D3A0"/></g><path d="M12.5 18v6M12.5 30v6M38.5 40l0 6" stroke="#1A1633" stroke-width="3" stroke-linecap="round"/><path d="M48 24l7 4M48 32l7 4" stroke="#1A1633" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  cannon: `<svg viewBox="0 0 64 64"><g ${S}><path d="M4 54q14-14 28-6t28-2v14H4z" fill="#8EDB3B"/><path d="M30 34l20-14" stroke-width="9" stroke="#1A1633"/><path d="M30 34l20-14" stroke-width="4" stroke="#6C6A8A"/><path d="M16 46q0-14 16-14t16 14z" fill="#FFC21A"/><rect x="12" y="44" width="40" height="8" rx="4" fill="#6C6A8A"/></g><circle cx="56" cy="12" r="4" fill="#FF5A3C" stroke="#1A1633" stroke-width="2.5"/></svg>`,
+  golf: `<svg viewBox="0 0 64 64"><g ${S}><path d="M44 8v40" /><path d="M44 8l14 6-14 6z" fill="#FF5A3C"/><ellipse cx="44" cy="50" rx="12" ry="4" fill="#1A1633"/><circle cx="22" cy="40" r="14" fill="#fff"/></g><circle cx="17" cy="37" r="3" fill="#1A1633"/><circle cx="27" cy="36" r="4.5" fill="#fff" stroke="#1A1633" stroke-width="2.5"/><circle cx="28" cy="37" r="2" fill="#1A1633"/><path d="M16 46q6 4 12-1" stroke="#1A1633" stroke-width="2.5" fill="#FF6FB5"/></svg>`,
+  jenga: `<svg viewBox="0 0 64 64"><g ${S}><rect x="14" y="48" width="36" height="9" rx="2" fill="#E8B77D"/><rect x="14" y="39" width="10" height="9" rx="2" fill="#D9A066"/><rect x="40" y="39" width="10" height="9" rx="2" fill="#D9A066"/><rect x="14" y="30" width="36" height="9" rx="2" fill="#E8B77D"/><rect x="14" y="21" width="10" height="9" rx="2" fill="#D9A066"/><rect x="27" y="21" width="10" height="9" rx="2" fill="#D9A066"/><rect x="40" y="21" width="10" height="9" rx="2" fill="#D9A066"/><rect x="14" y="12" width="36" height="9" rx="2" fill="#E8B77D" transform="rotate(-6 32 16)"/><rect x="27" y="39" width="22" height="9" rx="2" fill="#FFC21A" transform="translate(14 0)"/></g></svg>`,
   rps: `<svg viewBox="0 0 64 64"><g ${S}><path d="M8 40q0-12 10-12h8v-12q0-4 4-4t4 4v24q0 10-12 10H18q-10 0-10-10z" fill="#FFD7A8"/><path d="M38 24l14-14M44 30l14-14" stroke-width="5" stroke-linecap="round"/></g><circle cx="44" cy="46" r="11" fill="#FFD7A8" ${S}/></svg>`,
 };
 
@@ -257,6 +263,36 @@ export const GAMES = [
     short: '1대1 가위바위보, 3판 2선승 토너먼트로 우승자를 가려요.',
     rules: ['대진표대로 둘씩 붙어요. 사람 수가 홀수면 한 명은 부전승이에요.', '"가위바위보!" 3초 안에 낼 것을 골라요. 안 고르면 아무거나 나가요. 비기면 다시 해요.', '3판 중 2판을 먼저 이기면 다음 라운드로 올라가요. 내 경기가 없을 땐 다른 경기를 구경해요.', '마지막까지 이긴 사람이 우승! 모두 동시에 내고 결과는 함께 공개돼요.'],
   },
+  {
+    id: 'zombie', name: '좀비 감염', genre: 'chase', color: '#8EDB3B', min: 2, max: 12, time: '75초', ctrl: 'move',
+    short: '좀비에게 닿으면 나도 좀비! 끝까지 사람으로 살아남아요.',
+    rules: ['처음엔 좀비가 1명(7명 이상이면 2명)이에요. 좀비는 2초 뒤에 깨어나요.', '좀비가 사람에게 닿으면 그 사람도 좀비가 돼서 같이 쫓아가요.', '사람은 대시로 순간 가속해서 도망칠 수 있어요. 사람이 1명 남으면 좀비가 더 빨라져요.', '75초 뒤까지 사람으로 남은 사람이 모두 1등! 좀비가 된 사람은 오래 버틴 순서대로 순위가 정해져요.'],
+  },
+  {
+    id: 'balloon', name: '물풍선 대전', genre: 'versus', color: '#3D9BFF', min: 2, max: 8, time: '최대 2분 30초', ctrl: 'balloon',
+    short: '물풍선을 놓아 십자 물줄기로 친구를 물방울에 가둬요.',
+    rules: ['스페이스(폰은 물풍선 버튼)로 발밑에 물풍선을 놓아요. 2.6초 뒤에 십자 모양으로 물줄기가 뻗어요.', '물줄기에 맞으면 물방울에 갇혀요. 갇힌 사람에게 다른 사람이 닿거나, 3초가 넘으면 펑! 탈락이에요.', '상자를 터뜨리면 아이템이 나와요. 물풍선+1, 물줄기+1, 신발(빨라짐), 바늘(갇혔을 때 스페이스로 탈출).', '물풍선은 놓은 뒤 빠져나가면 벽처럼 막혀요. 길을 막아서 가둬 보세요! 마지막까지 남으면 승리.'],
+  },
+  {
+    id: 'yut', name: '윷놀이', genre: 'table', color: '#B9784A', min: 2, max: 8, time: '약 10분', ctrl: 'yut',
+    short: '윷을 던져 말 4개를 먼저 다 내보내요. 잡고, 업고, 지름길로!',
+    rules: ['윷을 던져서 도(1)·개(2)·걸(3)·윷(4)·모(5)만큼 말을 움직여요. 뒤에 표시된 윷 하나만 뒤집히면 빽도(-1)!', '윷이나 모가 나오거나 상대 말을 잡으면 한 번 더 던져요. 모아 둔 결과는 원하는 순서로 써요.', '내 말끼리 같은 칸에 서면 업혀서 같이 움직여요. 모서리나 가운데에 멈추면 지름길로 가요.', '4명까지는 각자, 5명부터는 두 팀으로 나눠요. 말을 모두 먼저 내보내면 승리!'],
+  },
+  {
+    id: 'cannon', name: '대포 쏘기', genre: 'versus', color: '#FFC21A', min: 2, max: 6, time: '약 5분', ctrl: 'cannon',
+    short: '각도와 힘을 맞춰 포탄을 날려요. 바람을 잘 봐야 해요!',
+    rules: ['차례가 오면 각도와 힘을 정해서 쏴요. 화면을 끌었다 놓거나, ←→ 각도 · ↑↓ 힘 · 스페이스 발사.', '바람이 포탄을 밀어요. 화면 위쪽 바람 표시를 보고 조준해요.', '포탄이 터진 곳은 땅이 파여요. 가까이 맞을수록 피해가 커요. 땅 밖으로 떨어지면 바로 탈락!', '차례마다 탱크를 조금 옮길 수도 있어요(A·D 또는 이동 버튼). 마지막까지 살아남으면 승리. 한 차례 20초.'],
+  },
+  {
+    id: 'golf', name: '병맛 골프', genre: 'versus', color: '#FF6FB5', min: 1, max: 8, time: '5홀', ctrl: 'golf',
+    short: '다 같이 동시에 치는 이상한 골프. 남의 공도 막 쳐내요.',
+    rules: ['공을 끌었다 놓으면 반대 방향으로 날아가요. 많이 당길수록 세게 나가요.', '모두 동시에 쳐요. 공끼리 부딪히면 튕겨 나가요. 남의 공을 구멍 근처에서 밀어내도 돼요.', '홀마다 풍차, 점프대, 순간이동, 미끄러운 얼음 같은 이상한 장애물이 있어요.', '5홀 동안 친 횟수를 더해서 적은 사람이 1등. 한 홀은 60초, 못 넣으면 벌타가 붙어요.'],
+  },
+  {
+    id: 'jenga', name: '젠가', genre: 'table', color: '#E8B77D', min: 2, max: 8, time: '약 5분', ctrl: 'jenga',
+    short: '블록을 하나씩 빼서 위에 올려요. 무너뜨린 사람이 져요.',
+    rules: ['내 차례에 탑에서 블록 하나를 눌러 고른 뒤, 천천히 끌어서 빼요. 너무 빨리 빼면 탑이 흔들려요.', '뺀 블록은 맨 위에 올려요. 맨 위 두 층에서는 뺄 수 없어요.', '한쪽 끝 블록만 남기면 탑이 크게 기울어요. 가운데만 남기거나 양 끝을 남기면 비교적 안전해요.', '탑을 무너뜨린 사람이 꼴찌, 나머지는 성공한 횟수로 순위가 정해져요. 한 차례 25초.'],
+  },
 ];
 
 export const CTRL_TEXT = {
@@ -287,6 +323,11 @@ export const CTRL_TEXT = {
   quoridor: '말: 빛나는 칸을 눌러 이동. 벽: "벽 세우기"를 누르고 칸 사이를 눌러요(돌리기 버튼이나 R 키로 가로·세로).',
   board: '돌을 놓을 칸을 눌러요.',
   rps: '가위·바위·보 중 하나를 눌러요. 키보드 1·2·3도 돼요.',
+  balloon: '방향키나 WASD로 이동, 스페이스로 물풍선. 폰은 조이스틱과 물풍선 버튼.',
+  yut: '"윷 던지기"를 누르고, 쓸 결과를 고른 뒤 움직일 말을 눌러요.',
+  cannon: '화면을 끌었다 놓아서 발사. 키보드는 ←→ 각도, ↑↓ 힘, A·D 이동, 스페이스 발사.',
+  golf: '공을 손가락이나 마우스로 끌었다 놓아요. 당긴 반대쪽으로 날아가요.',
+  jenga: '블록을 누르고 바깥쪽으로 천천히 끌어서 빼요. 그다음 맨 위 빈 자리를 눌러 올려요.',
 };
 
 export function icon(id) { return ICONS[id] || ''; }
@@ -305,6 +346,6 @@ export const GENRES = [
   { id: 'survive', name: '살아남기', desc: '마지막까지 버티는 사람이 승리.' },
   { id: 'versus', name: '대결·스포츠', desc: '실력으로 붙는 한판 승부.' },
   { id: 'quick', name: '순발력·눈치', desc: '손이 빠르거나, 눈치가 빠르거나.' },
-  { id: 'table', name: '카드·보드게임', desc: '둘러앉아 하던 그 게임들.', order: ['onecard', 'halli', 'indian', 'quoridor', 'othello', 'bingo', 'omok', 'chess'] },
+  { id: 'table', name: '카드·보드게임', desc: '둘러앉아 하던 그 게임들.', order: ['yut', 'jenga', 'onecard', 'halli', 'indian', 'quoridor', 'othello', 'bingo', 'omok', 'chess'] },
   { id: 'brain', name: '머리 쓰기·말하기', desc: '생각하고, 말하고, 속이는 게임.' },
 ];

@@ -202,6 +202,7 @@ function chatConnect(req, socket, url) {
     ws.chat.times = rl.times;
     if (!rl.ok) { ws.send('{"t":"slow"}'); return; }
     const msg = { name: cleanName(m.name), color: cleanColor(m.color), text: gif ? '' : text, at: Date.now(), from: ws.chat.id };
+    if (ws.chat.name !== msg.name || ws.chat.color !== msg.color) { ws.chat.name = msg.name; ws.chat.color = msg.color; chatCast({ t: 'people', list: chatPeople() }); }
     if (gif) msg.gif = gif;
     const to = !gif && cleanTo(m.to);
     if (to) msg.to = to;

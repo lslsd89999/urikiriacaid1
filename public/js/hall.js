@@ -1,7 +1,7 @@
 // 처음 화면 전체 채팅 (사이트에 들어온 모든 사람)
 import { esc } from './input.js';
 import { attachGif, safeGif, gifHtml } from './gif.js';
-import { attachMention, mentionTargets, mentionHtml, safeTo, pinged } from './mention.js';
+import { attachMention, mentionTargets, mentionHtml, safeTo, pinged, namedIn } from './mention.js';
 import { getDevice } from './fp.js';
 import { sfx } from './sfx.js';
 
@@ -78,7 +78,14 @@ export class Hall {
     this.ws.send(JSON.stringify({ t: 'who', name: p.name.trim(), color: p.color }));
   }
 
-  mentionable() { return (this.people || []).filter((p) => p.id !== this.you); }
+  // 지금 접속한 사람 + 최근에 말한 사람 (옛 화면을 켜 둔 친구도 부를 수 있게)
+  mentionable() {
+    const me = this.getProfile().name.trim();
+    const out = new Map();
+    for (const p of this.people || []) if (p.id !== this.you && p.name !== me) out.set(p.name, p);
+    for (const x of (this.recent || []).slice().reverse()) if (x.from !== this.you && x.name !== me && !out.has(x.name)) out.set(x.name, { id: x.from, name: x.name, color: x.color });
+    return [...out.values()];
+  }
 
   close() {
     this.stopped = true;
@@ -108,7 +115,7 @@ export class Hall {
     else if (m.t === 'people') this.people = Array.isArray(m.list) ? m.list : [];
     else if (m.t === 'msg') {
       const to = safeTo(m.m.to);
-      const ping = m.m.from !== this.you && to && to.includes(this.you);
+      const ping = m.m.from !== this.you && ((to && to.includes(this.you)) || namedIn(m.m.text, this.getProfile().name.trim()));
       this.add(m.m, false, ping);
       if (m.m.from !== this.you) {
         if (!this.el.classList.contains('open')) {
@@ -142,6 +149,7 @@ export class Hall {
   }
 
   add(x, quiet, ping) {
+    this.recent = (this.recent || []).concat({ from: x.from, name: x.name, color: x.color }).slice(-50);
     const log = this.$('.hall-log');
     const empty = log.querySelector('.hall-empty');
     if (empty) empty.remove();

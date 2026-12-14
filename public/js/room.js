@@ -1,7 +1,7 @@
 // 방: 접속, 방장 결정, 대기실, 게임 시작/종료, 채팅
 import { Net } from './net.js';
 import { attachGif, safeGif, gifHtml, closeGif } from './gif.js';
-import { attachMention, mentionTargets, mentionHtml, safeTo, pinged } from './mention.js';
+import { attachMention, mentionTargets, mentionHtml, safeTo, pinged, namedIn } from './mention.js';
 import { PLAYER_COLORS, CTRL_TEXT, icon } from './catalog.js';
 import { sfx } from './sfx.js';
 import { esc, el } from './input.js';
@@ -313,7 +313,7 @@ export class Room {
         const g = safeGif(d.gif);
         const to = safeTo(d.to);
         if (g) this.addChat(from, '', g); else this.addChat(from, String(d.text || '').slice(0, 120), null, to);
-        if (!(to && to.includes(this.me))) sfx.play('chat');
+        if (!((to && to.includes(this.me)) || namedIn(d.text, this.nameOf(this.me), { all: true }))) sfx.play('chat');
         break;
       }
       case 'ping': this.net.send(from, { t: 'pong', c: d.c }); break;
@@ -475,7 +475,7 @@ export class Room {
   mentionable() { return this.everyone().filter((p) => p.id !== this.me).map((p) => ({ id: p.id, name: p.name, color: this.colorOf(p.id) })); }
 
   addChat(from, text, gif, to) {
-    const ping = !!(from && from !== this.me && to && to.includes(this.me));
+    const ping = !!(from && from !== this.me && ((to && to.includes(this.me)) || namedIn(text, this.nameOf(this.me), { all: true })));
     const c = { from, text, gif, ping, name: from ? this.nameOf(from) : '', color: from ? this.colorOf(from) : '' };
     if (ping) {
       pinged(c.name);

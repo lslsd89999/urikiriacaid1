@@ -429,6 +429,7 @@ export class ChatHub {
     ws.serializeAttachment(a);
     if (!rl.ok) { ws.send(JSON.stringify({ t: 'slow' })); return; }
     const msg = { name: cleanName(m.name), color: cleanColor(m.color), text: gif ? '' : text, at: now, from: a.id };
+    if (a.name !== msg.name || a.color !== msg.color) { a.name = msg.name; a.color = msg.color; ws.serializeAttachment(a); this.broadcast({ t: 'people', list: this.people() }); }
     if (gif) msg.gif = gif;
     const to = !gif && cleanTo(m.to);
     if (to) msg.to = to;

@@ -32,7 +32,7 @@ export function attachMention(input, people, { all = false, host } = {}) {
     items = ppl.filter((p) => p.name.toLowerCase().includes(tok.q)).sort((a, b) => (b.name.toLowerCase().startsWith(tok.q) - a.name.toLowerCase().startsWith(tok.q))).slice(0, 6);
     if (all && ppl.length > 1 && ALL.startsWith(tok.q)) items.push({ id: '*', name: ALL, color: '#FFC21A', all: true });
     if (!items.length) {
-      list.innerHTML = `<p class="at-empty">${ppl.length ? '그 이름인 사람이 없어요' : '부를 수 있는 사람이 없어요'}</p>`;
+      list.innerHTML = `<p class="at-empty">${ppl.length ? '목록에 그 이름이 없어요.' : '목록에 아직 아무도 없어요.'} @이름을 끝까지 쓰면 그대로 불러져요.</p>`;
       list.hidden = false; position(); return;
     }
     sel = Math.min(sel, items.length - 1);
@@ -81,6 +81,14 @@ export function mentionTargets(text, people, { all = false } = {}) {
 // 채팅 글에서 @이름을 강조해서 HTML로
 export function mentionHtml(text) {
   return esc(text).replace(/(^|\s)@([^\s@]{1,12})/g, '$1<b class="at">@$2</b>');
+}
+
+// 이름으로 불렸는지 (목록에 없어서 id가 안 붙었을 때를 위한 대비)
+export function namedIn(text, name, { all = false } = {}) {
+  if (!text || !name || !text.includes('@')) return false;
+  const q = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(^|\\s)@(${q}${all ? `|${ALL}` : ''})(?=$|\\s|[!?.,~ㅋㅎ야아님씨])`);
+  return re.test(text);
 }
 
 export function safeTo(a) {

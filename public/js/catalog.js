@@ -38,6 +38,12 @@ const ICONS = {
   bingo: `<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="6" fill="#fff" ${S}/><path d="M23 6v52M41 6v52M6 23h52M6 41h52" stroke="#1A1633" stroke-width="2.5"/><g fill="#FFC21A" stroke="#1A1633" stroke-width="2.5"><circle cx="14.5" cy="14.5" r="6"/><circle cx="32" cy="32" r="6"/><circle cx="49.5" cy="49.5" r="6"/></g><path d="M10 10l44 44" stroke="#FF5A3C" stroke-width="4" stroke-linecap="round"/></svg>`,
   baseball: `<svg viewBox="0 0 64 64"><circle cx="24" cy="36" r="18" fill="#fff" ${S}/><path d="M12 22q8 14 0 28M36 22q-8 14 0 28" stroke="#FF5A3C" stroke-width="2.5" fill="none" stroke-dasharray="3 3"/><g ${S}><rect x="38" y="6" width="22" height="14" rx="4" fill="#FFC21A"/></g><text x="49" y="17" font-family="Black Han Sans, sans-serif" font-size="10" text-anchor="middle" fill="#1A1633">1S2B</text></svg>`,
   mines: `<svg viewBox="0 0 64 64"><g ${S}><rect x="6" y="6" width="52" height="52" rx="4" fill="#C9C6D6"/><rect x="6" y="32" width="26" height="26" fill="#fff"/><rect x="32" y="32" width="26" height="26" fill="#fff"/></g><text x="19" y="52" font-family="Black Han Sans, sans-serif" font-size="16" text-anchor="middle" fill="#2440CF">1</text><text x="45" y="52" font-family="Black Han Sans, sans-serif" font-size="16" text-anchor="middle" fill="#3FAE4A">2</text><circle cx="45" cy="19" r="7" fill="#1A1633"/><path d="M45 8v22M34 19h22M37 11l16 16M53 11L37 27" stroke="#1A1633" stroke-width="2.5" stroke-linecap="round"/><path d="M16 26V10l10 4-10 4" fill="#FF5A3C" stroke="#1A1633" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+  quoridor: `<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="5" fill="#C98A4B" ${S}/><g fill="#E8B77D"><rect x="11" y="11" width="11" height="11" rx="2"/><rect x="26.5" y="11" width="11" height="11" rx="2"/><rect x="42" y="11" width="11" height="11" rx="2"/><rect x="11" y="26.5" width="11" height="11" rx="2"/><rect x="26.5" y="26.5" width="11" height="11" rx="2"/><rect x="42" y="26.5" width="11" height="11" rx="2"/><rect x="11" y="42" width="11" height="11" rx="2"/><rect x="26.5" y="42" width="11" height="11" rx="2"/><rect x="42" y="42" width="11" height="11" rx="2"/></g><rect x="10" y="22.5" width="28" height="4" rx="1.5" fill="#FFC21A" stroke="#1A1633" stroke-width="2"/><rect x="38" y="26" width="4" height="28" rx="1.5" fill="#FFC21A" stroke="#1A1633" stroke-width="2"/><circle cx="32" cy="47.5" r="5" fill="#FF5A3C" stroke="#1A1633" stroke-width="2.5"/><circle cx="32" cy="16.5" r="5" fill="#4FB3FF" stroke="#1A1633" stroke-width="2.5"/></svg>`,
+  chosung: `<svg viewBox="0 0 64 64"><rect x="6" y="12" width="52" height="40" rx="8" fill="#fff" ${S}/><text x="32" y="42" font-family="Black Han Sans, sans-serif" font-size="24" text-anchor="middle" fill="#1A1633">ㄱㅊ</text><circle cx="50" cy="14" r="9" fill="#FF5A3C" ${S}/><text x="50" y="19" font-family="Black Han Sans, sans-serif" font-size="13" text-anchor="middle" fill="#fff">?</text></svg>`,
+  updown: `<svg viewBox="0 0 64 64"><circle cx="30" cy="36" r="20" fill="#1A1633"/><path d="M42 20q6-8 12-4" stroke="#1A1633" stroke-width="3" fill="none"/><path d="M53 11l3-4M56 16l5-1M51 8l-1-5" stroke="#FF5A3C" stroke-width="3" stroke-linecap="round"/><text x="30" y="43" font-family="Black Han Sans, sans-serif" font-size="18" text-anchor="middle" fill="#FFC21A">37</text><path d="M8 10l5-6 5 6M8 54l5 6 5-6" stroke="#1A1633" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  othello: `<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="5" fill="#1F9D6B" ${S}/><path d="M32 6v52M6 32h52M19 6v52M45 6v52M6 19h52M6 45h52" stroke="#1A1633" stroke-width="1.6" opacity=".6"/><g stroke="#1A1633" stroke-width="2.5"><circle cx="25.5" cy="25.5" r="5" fill="#fff"/><circle cx="38.5" cy="38.5" r="5" fill="#fff"/><circle cx="38.5" cy="25.5" r="5" fill="#1A1633"/><circle cx="25.5" cy="38.5" r="5" fill="#1A1633"/></g></svg>`,
+  indian: `<svg viewBox="0 0 64 64"><circle cx="32" cy="40" r="16" fill="#FFD7A8" ${S}/><rect x="22" y="6" width="20" height="28" rx="3" fill="#fff" ${S}/><text x="32" y="26" font-family="Black Han Sans, sans-serif" font-size="16" text-anchor="middle" fill="#E23D6D">7</text><circle cx="26" cy="42" r="2.2" fill="#1A1633"/><circle cx="38" cy="42" r="2.2" fill="#1A1633"/><path d="M27 49q5 3 10 0" stroke="#1A1633" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+  rps: `<svg viewBox="0 0 64 64"><g ${S}><path d="M8 40q0-12 10-12h8v-12q0-4 4-4t4 4v24q0 10-12 10H18q-10 0-10-10z" fill="#FFD7A8"/><path d="M38 24l14-14M44 30l14-14" stroke-width="5" stroke-linecap="round"/></g><circle cx="44" cy="46" r="11" fill="#FFD7A8" ${S}/></svg>`,
 };
 
 export const GAMES = [
@@ -221,6 +227,36 @@ export const GAMES = [
     short: '똑같은 지뢰밭을 누가 먼저 다 여나 겨뤄요.',
     rules: ['모두 같은 판을 받고, 가운데 빈 곳은 처음부터 열려 있어요.', '숫자는 주변 8칸에 있는 지뢰 개수예요. 지뢰가 없는 칸을 모두 열면 끝!', '깃발은 우클릭, 길게 누르기, 또는 깃발 버튼으로 꽂아요. 숫자를 누르면 주변을 한 번에 열어요(깃발 수가 맞을 때).', '지뢰를 밟으면 5초 동안 못 움직여요. 먼저 다 연 순서대로, 못 끝내면 많이 연 순서대로 순위가 정해져요.'],
   },
+  {
+    id: 'quoridor', name: '쿼리도', genre: 'table', color: '#C98A4B', min: 2, max: 4, time: '약 5분', ctrl: 'quoridor',
+    short: '내 말을 반대편 끝까지 옮겨요. 벽을 세워 상대 길을 막을 수 있어요.',
+    rules: ['내 차례에 말을 한 칸 옮기거나, 벽 하나를 세워요. 둘 중 하나만 할 수 있어요.', '벽은 두 칸 길이예요. 상대가 돌아가게 만들 수는 있지만, 길을 완전히 막아 버리는 벽은 못 세워요.', '상대 말이 바로 앞에 있으면 뛰어넘을 수 있어요. 뒤가 벽으로 막혀 있으면 대각선으로 비켜 가요.', '벽은 2명이면 10개, 3명이면 7개, 4명이면 5개씩. 반대편 끝 줄에 먼저 닿으면 승리!'],
+  },
+  {
+    id: 'chosung', name: '초성 퀴즈', genre: 'brain', color: '#FFB3C7', min: 1, max: 10, time: '8라운드', ctrl: 'type',
+    short: 'ㄱㅊ → 기차, 고추, 김치… 초성에 맞는 단어를 먼저 말해요.',
+    rules: ['라운드마다 초성이 나와요. 예: ㄱㅊ', '그 초성에 맞는 단어를 입력하고 엔터. 다른 사람이 먼저 말한 단어는 안 돼요. 많이 맞힐수록 점수가 올라가요.', '단어는 끝말잇기와 같은 60만 단어 사전으로 검사해요.', '한 라운드는 25초, 8라운드 합계로 순위를 정해요. 라운드가 끝나면 아무도 못 찾은 단어도 보여 줘요.'],
+  },
+  {
+    id: 'updown', name: '숫자 폭탄', genre: 'quick', color: '#FF8A5B', min: 2, max: 10, time: '약 3분', ctrl: 'bingo',
+    short: '1~100 중 숨은 폭탄 숫자를 피해서 범위를 좁혀요. 폭탄을 밟으면 탈락!',
+    rules: ['1부터 100 사이에 폭탄 숫자가 하나 숨어 있어요.', '차례대로 숫자를 하나 골라요. 폭탄이 아니면 범위가 좁아져요. 예: 50을 골랐는데 폭탄이 더 작으면 1~49만 남아요.', '폭탄 숫자를 고른 사람은 탈락하고 새 폭탄으로 다시 시작해요.', '마지막까지 남은 사람이 승리! 차례 시간은 10초예요.'],
+  },
+  {
+    id: 'othello', name: '오셀로', genre: 'table', color: '#1F9D6B', min: 2, max: 8, time: '약 5분', ctrl: 'board',
+    short: '상대 돌을 내 돌 사이에 끼우면 뒤집혀요. 많이 차지하면 승리.',
+    rules: ['내 돌을 놓아서 상대 돌을 내 돌 두 개 사이에 끼우면, 그 사이 돌이 모두 내 색으로 뒤집혀요. 가로·세로·대각선 다 돼요.', '뒤집을 수 있는 곳에만 놓을 수 있어요. 놓을 수 있는 곳은 점으로 보여요.', '놓을 곳이 없으면 자동으로 넘어가요. 둘 다 못 놓으면 끝, 돌이 많은 사람이 승리!', '3명 이상이면 이긴 사람이 남고 다음 사람이 도전해요. 한 수에 30초.'],
+  },
+  {
+    id: 'indian', name: '인디언 포커', genre: 'table', color: '#F2A65A', min: 2, max: 6, time: '8판', ctrl: 'cards',
+    short: '남의 카드는 보이는데 내 카드만 안 보여요. 승부할까, 포기할까?',
+    rules: ['판마다 1~10 카드를 한 장씩 받아요. 다른 사람 카드는 보이지만 내 카드는 나만 못 봐요.', '모두 동시에 "승부" 또는 "포기"를 골라요. 다른 사람 표정(채팅)을 보고 눈치껏!', '승부한 사람 중 숫자가 가장 큰 사람이 판돈을 모두 가져요. 포기하면 처음 낸 1개만 잃어요.', '10을 들고 포기하면 벌칙 5개! 칩 20개로 시작해서 8판 뒤 칩이 가장 많은 사람이 승리.'],
+  },
+  {
+    id: 'rps', name: '가위바위보 토너먼트', genre: 'quick', color: '#8FD3FF', min: 2, max: 16, time: '약 3분', ctrl: 'rps',
+    short: '1대1 가위바위보, 3판 2선승 토너먼트로 우승자를 가려요.',
+    rules: ['대진표대로 둘씩 붙어요. 사람 수가 홀수면 한 명은 부전승이에요.', '"가위바위보!" 3초 안에 낼 것을 골라요. 안 고르면 아무거나 나가요. 비기면 다시 해요.', '3판 중 2판을 먼저 이기면 다음 라운드로 올라가요. 내 경기가 없을 땐 다른 경기를 구경해요.', '마지막까지 이긴 사람이 우승! 모두 동시에 내고 결과는 함께 공개돼요.'],
+  },
 ];
 
 export const CTRL_TEXT = {
@@ -248,6 +284,9 @@ export const CTRL_TEXT = {
   bingo: '내 차례에 빙고판의 숫자를 눌러요.',
   keypad: '화면 숫자 버튼이나 키보드 숫자, 엔터로 확인.',
   mines: '누르면 열기, 우클릭·길게 누르기·깃발 버튼으로 깃발.',
+  quoridor: '말: 빛나는 칸을 눌러 이동. 벽: "벽 세우기"를 누르고 칸 사이를 눌러요(돌리기 버튼이나 R 키로 가로·세로).',
+  board: '돌을 놓을 칸을 눌러요.',
+  rps: '가위·바위·보 중 하나를 눌러요. 키보드 1·2·3도 돼요.',
 };
 
 export function icon(id) { return ICONS[id] || ''; }
@@ -266,6 +305,6 @@ export const GENRES = [
   { id: 'survive', name: '살아남기', desc: '마지막까지 버티는 사람이 승리.' },
   { id: 'versus', name: '대결·스포츠', desc: '실력으로 붙는 한판 승부.' },
   { id: 'quick', name: '순발력·눈치', desc: '손이 빠르거나, 눈치가 빠르거나.' },
-  { id: 'table', name: '카드·보드게임', desc: '둘러앉아 하던 그 게임들.', order: ['onecard', 'halli', 'bingo', 'omok', 'chess'] },
+  { id: 'table', name: '카드·보드게임', desc: '둘러앉아 하던 그 게임들.', order: ['onecard', 'halli', 'indian', 'quoridor', 'othello', 'bingo', 'omok', 'chess'] },
   { id: 'brain', name: '머리 쓰기·말하기', desc: '생각하고, 말하고, 속이는 게임.' },
 ];

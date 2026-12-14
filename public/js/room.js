@@ -42,6 +42,12 @@ const GAME_MODULES = {
   bingo: () => import('./games/bingo.js'),
   baseball: () => import('./games/baseball.js'),
   mines: () => import('./games/mines.js'),
+  quoridor: () => import('./games/quoridor.js'),
+  chosung: () => import('./games/chosung.js'),
+  updown: () => import('./games/updown.js'),
+  othello: () => import('./games/othello.js'),
+  indian: () => import('./games/indian.js'),
+  rps: () => import('./games/rps.js'),
 };
 
 const CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-label="방장"><path d="M3 18h18l-1.5-10-4.5 4-3-7-3 7-4.5-4z" fill="#FFC21A" stroke="#1A1633" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -586,7 +592,7 @@ export class Room {
     const phase = this.R.phase;
     this.root.classList.toggle('playing', phase !== 'lobby' && !!this.game);
     const gc = this.root.querySelector('.gchat');
-    if (gc) gc.hidden = ['draw', 'liar', 'mafia', 'wordchain', 'typing', 'baseball'].includes(this.meta.id);
+    if (gc) gc.hidden = ['draw', 'liar', 'mafia', 'wordchain', 'typing', 'baseball', 'chosung'].includes(this.meta.id);
     this.renderPlayers();
     this.renderStart();
     this.renderNet();

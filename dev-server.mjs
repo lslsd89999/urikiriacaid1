@@ -57,19 +57,27 @@ async function admin(req, res, url) {
   const body = req.method === 'POST' ? await readBody(req) : {};
   const all = () => [...lobbies.entries()].flatMap(([game, set]) => [...set].map((w) => ({ game, ws: w, ...w.info })));
   if (p === 'login') return sendJson(res, { ok: true });
-  if (p === 'players') return sendJson(res, { players: all().map(({ ws, left, ...rest }) => rest) });
+  const hallList = () => [...chatters].map((w) => ({ game: 'hall', room: 0, ws: w, id: w.chat.id, name: w.chat.name || '(이름 없음)', color: w.chat.color || '#C9C6D6', joinedAt: w.chat.joinedAt, ip: w.chat.ip, fp: w.chat.fp, did: w.chat.did }));
+  const hallKick = (w, msg) => { try { w.send(JSON.stringify(msg)); } catch {} try { w.close(); } catch {} chatters.delete(w); chatCast({ t: 'online', n: chatters.size }); chatCast({ t: 'people', list: chatPeople() }); };
+  if (p === 'players') return sendJson(res, { players: [...hallList(), ...all()].map(({ ws, left, ...rest }) => rest) });
+  if (p === 'kick' && body.game === 'hall') {
+    let n = 0;
+    for (const x of hallList()) if (x.id === body.id) { if (x.did) hallKicks.set(x.did, Date.now() + KICK_BLOCK_MS); hallKick(x.ws, { t: 'kicked', reason: String(body.reason || '') }); n++; }
+    return sendJson(res, { kicked: n });
+  }
   if (p === 'kick') {
     let n = 0;
     for (const x of all()) if (x.game === cleanGame(body.game) && x.id === body.id) { kick(x.ws, 'admin', String(body.reason || '')); n++; }
     return sendJson(res, { kicked: n });
   }
   if (p === 'ban') {
-    const x = all().find((q) => q.game === cleanGame(body.game) && q.id === body.id);
+    const x = body.game === 'hall' ? hallList().find((q) => q.id === body.id) : all().find((q) => q.game === cleanGame(body.game) && q.id === body.id);
     if (!x) return sendJson(res, { error: '그 사람은 이미 나갔어요.' }, 404);
     const ban = { key: crypto.randomUUID().slice(0, 12), name: x.name, did: x.did, fp: x.fp, ip: x.ip, ipBan: !!body.ipBan, strict: !!body.strict, reason: String(body.reason || '').slice(0, 100), at: Date.now() };
     bans.push(ban); saveBans();
     let n = 0;
     for (const q of all()) if (findBan([ban], q)) { kick(q.ws, 'ban', ban.reason); n++; }
+    for (const q of hallList()) if (findBan([ban], q)) { hallKick(q.ws, { t: 'banned', reason: ban.reason }); n++; }
     return sendJson(res, { ok: true, ban, kicked: n });
   }
   if (p === 'chat-clear') { chatLog.length = 0; chatCast({ t: 'clear' }); return sendJson(res, { ok: true }); }
@@ -173,6 +181,7 @@ function wsAccept(req, socket) {
 
 // ---------- 전체 채팅 ----------
 const chatLog = [];
+const hallKicks = new Map();
 const chatters = new Set();
 const chatCast = (obj) => { const s = JSON.stringify(obj); for (const w of chatters) w.send(s); };
 const chatPeople = () => [...chatters].filter((w) => w.chat.name).map((w) => ({ id: w.chat.id, name: w.chat.name, color: w.chat.color })).slice(0, 150);
@@ -181,9 +190,13 @@ function chatConnect(req, socket, url) {
   const ws = wsAccept(req, socket);
   const ban = findBan(bans, { did, fp, ip });
   if (ban) { ws.send(JSON.stringify({ t: 'banned', reason: ban.reason || '' })); setTimeout(() => ws.close(), 50); return; }
-  ws.chat = { id: crypto.randomUUID().slice(0, 8), times: [] };
+  ws.chat = { id: crypto.randomUUID().slice(0, 8), times: [], joinedAt: Date.now(), did: cleanId(url.searchParams.get('did')), fp: cleanId(url.searchParams.get('fp')), ip: ipOf(req) };
+  const gaveDid = !ws.chat.did;
+  if (gaveDid) ws.chat.did = newDid();
+  const until = hallKicks.get(ws.chat.did) || 0;
+  if (until && until > Date.now()) { ws.send(JSON.stringify({ t: 'kicked', reason: '', until })); ws.close(); return; }
   chatters.add(ws);
-  ws.send(JSON.stringify({ t: 'hello', you: ws.chat.id, log: chatLog, online: chatters.size, people: chatPeople() }));
+  ws.send(JSON.stringify({ t: 'hello', you: ws.chat.id, did: gaveDid ? ws.chat.did : undefined, log: chatLog, online: chatters.size, people: chatPeople() }));
   chatCast({ t: 'online', n: chatters.size });
   ws.onmessage = (raw) => {
     if (raw.length > 2000) return;

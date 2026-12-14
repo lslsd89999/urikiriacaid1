@@ -279,6 +279,9 @@ export class Admin {
   }
 
   lobby(game) { return this.env.LOBBY.get(this.env.LOBBY.idFromName(game)); }
+  hall() { return this.env.CHAT.get(this.env.CHAT.idFromName('hall')); }
+  // 'hall'이면 처음 화면 채팅, 아니면 그 게임 로비
+  target(game) { return game === 'hall' ? { stub: this.hall(), base: 'https://chat' } : { stub: this.lobby(cleanGame(game)), base: 'https://lobby' }; }
 
   async fetch(req) {
     const url = new URL(req.url);
@@ -306,17 +309,21 @@ export class Admin {
         try { return (await (await this.lobby(game).fetch('https://lobby/admin/list')).json()).map((p) => ({ game, ...p })); }
         catch { return []; }
       }));
-      return json({ players: all.flat() });
+      // 처음 화면(로비)에 있는 사람들: 전체 채팅 연결로 알아요
+      let hall = [];
+      try { hall = (await (await this.hall().fetch('https://chat/admin/list')).json()).map((p) => ({ game: 'hall', room: 0, ...p })); } catch {}
+      return json({ players: [...hall, ...all.flat()] });
     }
 
     if (path === 'kick') {
-      const r = await this.lobby(cleanGame(body.game)).fetch('https://lobby/admin/kick', { method: 'POST', body: JSON.stringify({ id: body.id, by: 'admin', reason: String(body.reason || '').slice(0, 100) }) });
+      const t = this.target(body.game);
+      const r = await t.stub.fetch(t.base + '/admin/kick', { method: 'POST', body: JSON.stringify({ id: body.id, by: 'admin', reason: String(body.reason || '').slice(0, 100) }) });
       return json(await r.json());
     }
 
     if (path === 'ban') {
-      const game = cleanGame(body.game);
-      const list = await (await this.lobby(game).fetch('https://lobby/admin/list')).json();
+      const t = this.target(body.game);
+      const list = await (await t.stub.fetch(t.base + '/admin/list')).json();
       const p = list.find((x) => x.id === body.id);
       if (!p) return json({ error: '그 사람은 이미 나갔어요.' }, 404);
       const ban = {
@@ -330,6 +337,7 @@ export class Admin {
         try { return (await (await this.lobby(g).fetch('https://lobby/admin/kick-match', { method: 'POST', body: JSON.stringify({ ban }) })).json()).kicked; }
         catch { return 0; }
       }));
+      try { kicked.push((await (await this.hall().fetch('https://chat/admin/kick-match', { method: 'POST', body: JSON.stringify({ ban }) })).json()).kicked); } catch {}
       return json({ ok: true, ban, kicked: kicked.reduce((a, b) => a + b, 0) });
     }
 
@@ -377,6 +385,26 @@ export class ChatHub {
 
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/admin/list') {
+      const out = [];
+      for (const w of this.live()) { try { const a = w.deserializeAttachment(); out.push({ id: a.id, name: a.name || '(이름 없음)', color: a.color || '#C9C6D6', joinedAt: a.joinedAt || 0, ip: a.ip, fp: a.fp, did: a.did }); } catch {} }
+      return json(out);
+    }
+    if (url.pathname === '/admin/kick' || url.pathname === '/admin/kick-match') {
+      const q = await req.json();
+      let n = 0;
+      for (const w of this.live()) {
+        let a; try { a = w.deserializeAttachment(); } catch { continue; }
+        const hit = url.pathname === '/admin/kick' ? a.id === q.id : findBan([q.ban], a);
+        if (!hit) continue;
+        n++;
+        if (url.pathname === '/admin/kick' && a.did) await this.ctx.storage.put('kick:' + a.did, Date.now() + KICK_BLOCK_MS);
+        try { w.send(JSON.stringify(url.pathname === '/admin/kick' ? { t: 'kicked', reason: q.reason || '' } : { t: 'banned', reason: (q.ban && q.ban.reason) || '' })); } catch {}
+        try { w.close(4001, 'kicked'); } catch {}
+        this.bye(w);
+      }
+      return json({ kicked: n });
+    }
     if (url.pathname === '/admin/clear') {
       this.log = [];
       await this.ctx.storage.put('log', []);
@@ -398,10 +426,20 @@ export class ChatHub {
       server.close(4003, 'banned');
       return new Response(null, { status: 101, webSocket: client });
     }
+    // 관리자에게 방금 내보내진 기기는 잠깐 못 들어와요
+    const until = did ? (await this.ctx.storage.get('kick:' + did)) || 0 : 0;
+    if (until && until > Date.now()) {
+      server.accept();
+      server.send(JSON.stringify({ t: 'kicked', reason: '', until }));
+      server.close(4001, 'kicked');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     this.ctx.acceptWebSocket(server);
     const id = crypto.randomUUID().slice(0, 8);
-    server.serializeAttachment({ id, did, fp, ip, times: [] });
-    server.send(JSON.stringify({ t: 'hello', you: id, log: await this.history(), online: this.live().length, people: this.people() }));
+    // 기기 ID가 없으면 여기서 만들어 줘요 (로비에만 있던 사람도 내보내기·차단이 기기 단위로 되게)
+    const myDid = did || newDid();
+    server.serializeAttachment({ id, did: myDid, fp, ip, times: [], joinedAt: Date.now() });
+    server.send(JSON.stringify({ t: 'hello', you: id, did: did ? undefined : myDid, log: await this.history(), online: this.live().length, people: this.people() }));
     this.broadcast({ t: 'online', n: this.live().length });
     return new Response(null, { status: 101, webSocket: client });
   }

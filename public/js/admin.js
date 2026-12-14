@@ -69,8 +69,9 @@ async function load() {
     players = p.players;
     renderPlayers(players);
     renderBans(b.bans);
-    const rooms = new Set(players.map((x) => x.game + '#' + x.room));
-    $('#stats').innerHTML = `<span class="chip big">접속 ${players.length}명</span><span class="chip big">열린 방 ${rooms.size}개</span><span class="chip big">차단 ${b.bans.length}건</span>`;
+    const rooms = new Set(players.filter((x) => x.game !== 'hall').map((x) => x.game + '#' + x.room));
+    const lobby = players.filter((x) => x.game === 'hall').length;
+    $('#stats').innerHTML = `<span class="chip big">접속 ${players.length}명</span><span class="chip big">로비 ${lobby}명</span><span class="chip big">게임 중 ${players.length - lobby}명</span><span class="chip big">열린 방 ${rooms.size}개</span><span class="chip big">차단 ${b.bans.length}건</span>`;
   } catch (err) { toast(err.message); }
 }
 $('#refresh').onclick = load;
@@ -90,16 +91,19 @@ function renderPlayers(list) {
     groups.get(k).push(p);
   }
   const order = GAMES.map((g) => g.id);
-  const keys = [...groups.keys()].sort((a, b) => order.indexOf(a.split('#')[0]) - order.indexOf(b.split('#')[0]) || +a.split('#')[1] - +b.split('#')[1]);
+  // 로비(처음 화면)가 맨 위, 그다음 게임 순서
+  const rank = (k) => (k.startsWith('hall#') ? -1 : order.indexOf(k.split('#')[0]));
+  const keys = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || +a.split('#')[1] - +b.split('#')[1]);
   $('#players').innerHTML = keys.map((k) => {
     const [game, room] = k.split('#');
-    const g = gameById(game) || { name: game, color: '#ccc' };
+    const hall = game === 'hall';
+    const g = hall ? { name: '로비 (처음 화면)', color: '#FFC21A' } : gameById(game) || { name: game, color: '#ccc' };
     const ppl = groups.get(k).sort((a, b) => a.joinedAt - b.joinedAt);
-    return `<div class="adm-group" style="--g:${g.color}">
-      <h3>${esc(g.name)} <span>${room}번 방, ${ppl.length}명</span></h3>
+    return `<div class="adm-group ${hall ? 'adm-lobby' : ''}" style="--g:${g.color}">
+      <h3>${esc(g.name)} <span>${hall ? `게임을 고르는 중, ${ppl.length}명` : `${room}번 방, ${ppl.length}명`}</span></h3>
       <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>이름</th><th>들어온 때</th><th>IP</th><th>기기 지문</th><th></th></tr></thead><tbody>
       ${ppl.map((p, i) => `<tr>
-        <td><span class="dot" style="--c:${esc(p.color)}"></span>${esc(p.name)}${i === 0 ? ' <em>방장</em>' : ''}</td>
+        <td><span class="dot" style="--c:${esc(p.color)}"></span>${esc(p.name)}${i === 0 && !hall ? ' <em>방장</em>' : ''}</td>
         <td>${ago(p.joinedAt)}</td>
         <td class="mono">${esc(p.ip || '-')}</td>
         <td class="mono" title="${esc(p.fp || '')}">${esc((p.fp || '-').slice(0, 8))}</td>
@@ -132,7 +136,9 @@ document.addEventListener('click', async (e) => {
       const [game, id] = k.dataset.kick.split('|');
       const p = players.find((x) => x.game === game && x.id === id);
       kickTarget = { game, id };
-      $('#kick-who').textContent = `${p ? p.name : ''} 님을 지금 방에서 내보내요. 차단이 아니라서 다시 들어올 수 있어요.`;
+      $('#kick-who').textContent = game === 'hall'
+        ? `${p ? p.name : ''} 님을 로비 전체 채팅에서 내보내요. 5분 동안 전체 채팅을 못 써요. 게임은 계속할 수 있어요.`
+        : `${p ? p.name : ''} 님을 지금 방에서 내보내요. 차단이 아니라서 다시 들어올 수 있어요.`;
       $('#kick-reason').value = '';
       kickDlg.showModal();
       $('#kick-reason').focus();

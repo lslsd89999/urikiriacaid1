@@ -2,7 +2,7 @@
 import { esc } from './input.js';
 import { attachGif, safeGif, gifHtml } from './gif.js';
 import { attachMention, mentionTargets, mentionHtml, safeTo, pinged, namedIn } from './mention.js';
-import { getDevice } from './fp.js';
+import { getDevice, saveDid } from './fp.js';
 import { sfx } from './sfx.js';
 
 export class Hall {
@@ -55,7 +55,7 @@ export class Hall {
     ws.onclose = () => {
       clearInterval(this.pinger);
       this.setOnline(null);
-      if (!this.stopped && !this.banned) {
+      if (!this.stopped && !this.banned && !(this.kickedUntil > Date.now())) {
         // 끊기면 잠시 뒤 다시 연결
         this.retry = Math.min(30000, (this.retry || 1000) * 2);
         this.retryT = setTimeout(() => this.connect(), this.retry);
@@ -106,6 +106,7 @@ export class Hall {
   onMsg(m) {
     if (m.t === 'hello') {
       this.you = m.you;
+      if (m.did) saveDid(m.did);
       const log = this.$('.hall-log');
       log.innerHTML = m.log.length ? '' : '<p class="hall-empty">아직 아무 말도 없어요. 먼저 인사해 보세요!</p>';
       for (const x of m.log) this.add(x, true);
@@ -131,7 +132,14 @@ export class Hall {
       }
     } else if (m.t === 'slow') this.note('너무 빨라요. 잠깐 쉬었다 보내 주세요.');
     else if (m.t === 'clear') { this.$('.hall-log').innerHTML = '<p class="hall-empty">관리자가 채팅을 비웠어요.</p>'; }
-    else if (m.t === 'banned') {
+    else if (m.t === 'kicked') {
+      this.kickedUntil = m.until || Date.now() + 5 * 60 * 1000;
+      const mins = Math.max(1, Math.ceil((this.kickedUntil - Date.now()) / 60000));
+      this.$('.hall-log').innerHTML = `<p class="hall-empty">관리자가 전체 채팅에서 내보냈어요.${m.reason ? ` 사유: ${esc(m.reason)}` : ''} ${mins}분 뒤에 다시 쓸 수 있어요.</p>`;
+      this.$('.hall-form input').disabled = true;
+      clearTimeout(this.retryT);
+      this.retryT = setTimeout(() => { this.kickedUntil = 0; this.$('.hall-form input').disabled = false; if (!this.stopped) this.connect(); }, this.kickedUntil - Date.now() + 1000);
+    } else if (m.t === 'banned') {
       this.banned = true;
       this.$('.hall-log').innerHTML = `<p class="hall-empty">이 기기는 차단돼서 채팅을 쓸 수 없어요.${m.reason ? ` 사유: ${esc(m.reason)}` : ''}</p>`;
       this.$('.hall-form input').disabled = true;

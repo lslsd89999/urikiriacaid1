@@ -404,7 +404,7 @@ export class ChatHub {
     const url = new URL(req.url);
     if (url.pathname === '/admin/list') {
       const out = [];
-      for (const w of this.live()) { try { const a = w.deserializeAttachment(); out.push({ id: a.id, name: a.name || '(이름 없음)', color: a.color || '#C9C6D6', joinedAt: a.joinedAt || 0, ip: a.ip, fp: a.fp, did: a.did }); } catch {} }
+      for (const w of this.live()) { try { const a = w.deserializeAttachment(); out.push({ id: a.id, name: a.name || '(이름 없음)', color: a.color || '#C9C6D6', joinedAt: a.joinedAt || 0, ip: a.ip, fp: a.fp, did: a.did, old: !a.dh }); } catch {} }
       return json(out);
     }
     if (url.pathname === '/admin/kick' || url.pathname === '/admin/kick-match') {

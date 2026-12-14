@@ -27,6 +27,7 @@ function toast(t) {
 }
 
 function ago(ms) {
+  if (!ms) return '업데이트 전부터';
   const s = Math.floor((Date.now() - ms) / 1000);
   if (s < 60) return `${s}초 전`;
   if (s < 3600) return `${Math.floor(s / 60)}분 전`;
@@ -103,7 +104,7 @@ function renderPlayers(list) {
       <h3>${esc(g.name)} <span>${hall ? `게임을 고르는 중, ${ppl.length}명` : `${room}번 방, ${ppl.length}명`}</span></h3>
       <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>이름</th><th>들어온 때</th><th>IP</th><th>기기 지문</th><th></th></tr></thead><tbody>
       ${ppl.map((p, i) => `<tr>
-        <td><span class="dot" style="--c:${esc(p.color)}"></span>${esc(p.name)}${i === 0 && !hall ? ' <em>방장</em>' : ''}</td>
+        <td><span class="dot" style="--c:${esc(p.color)}"></span>${esc(p.name)}${i === 0 && !hall ? ' <em>방장</em>' : ''}${p.old ? ' <small class="adm-old" title="사이트가 업데이트되기 전에 열어 둔 화면이라 이름을 몰라요. 그 기기에서 새로고침하면 이름이 보여요.">새로고침 안 한 옛 화면</small>' : ''}</td>
         <td>${ago(p.joinedAt)}</td>
         <td class="mono">${esc(p.ip || '-')}</td>
         <td class="mono" title="${esc(p.fp || '')}">${esc((p.fp || '-').slice(0, 8))}</td>

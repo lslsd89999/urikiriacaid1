@@ -1,6 +1,7 @@
 // 방: 접속, 방장 결정, 대기실, 게임 시작/종료, 채팅
 import { Net } from './net.js';
 import { attachGif, safeGif, gifHtml, closeGif } from './gif.js';
+import { attachMention, mentionTargets, mentionHtml, safeTo, pinged } from './mention.js';
 import { PLAYER_COLORS, CTRL_TEXT, icon } from './catalog.js';
 import { sfx } from './sfx.js';
 import { esc, el } from './input.js';
@@ -310,8 +311,9 @@ export class Room {
       }
       case 'chat': {
         const g = safeGif(d.gif);
-        if (g) this.addChat(from, '', g); else this.addChat(from, String(d.text || '').slice(0, 120));
-        sfx.play('chat');
+        const to = safeTo(d.to);
+        if (g) this.addChat(from, '', g); else this.addChat(from, String(d.text || '').slice(0, 120), null, to);
+        if (!(to && to.includes(this.me))) sfx.play('chat');
         break;
       }
       case 'ping': this.net.send(from, { t: 'pong', c: d.c }); break;
@@ -463,13 +465,22 @@ export class Room {
     this.sent = (this.sent || []).filter((t) => now - t < 3000);
     if (this.sent.length >= 4) { this.toast('너무 빨라요. 잠깐 쉬었다 보내 주세요'); return false; }
     this.sent.push(now);
-    this.net.broadcast(gif ? { t: 'chat', gif } : { t: 'chat', text });
-    this.addChat(this.me, gif ? '' : text, gif);
+    const to = gif ? null : mentionTargets(text, this.mentionable(), { all: true });
+    this.net.broadcast(gif ? { t: 'chat', gif } : to ? { t: 'chat', text, to } : { t: 'chat', text });
+    this.addChat(this.me, gif ? '' : text, gif, to);
     return true;
   }
 
-  addChat(from, text, gif) {
-    const c = { from, text, gif, name: from ? this.nameOf(from) : '', color: from ? this.colorOf(from) : '' };
+  // @로 부를 수 있는 사람 (방 안의 나 말고 모두)
+  mentionable() { return this.everyone().filter((p) => p.id !== this.me).map((p) => ({ id: p.id, name: p.name, color: this.colorOf(p.id) })); }
+
+  addChat(from, text, gif, to) {
+    const ping = !!(from && from !== this.me && to && to.includes(this.me));
+    const c = { from, text, gif, ping, name: from ? this.nameOf(from) : '', color: from ? this.colorOf(from) : '' };
+    if (ping) {
+      pinged(c.name);
+      this.toast(`${c.name} 님이 불렀어요: ${text.length > 40 ? text.slice(0, 39) + '…' : text}`);
+    }
     this.chatLog.push(c);
     if (this.chatLog.length > 80) this.chatLog.shift();
     for (const sel of ['.chat-log', '.gchat-log']) {
@@ -485,13 +496,15 @@ export class Room {
     if (g && from && from !== this.me && !g.classList.contains('open')) {
       this.unread = (this.unread || 0) + 1;
       const badge = g.querySelector('.gchat-badge');
-      badge.textContent = this.unread > 9 ? '9+' : String(this.unread);
+      if (ping) this.pingUnread = true;
+      badge.textContent = this.pingUnread ? '@' : this.unread > 9 ? '9+' : String(this.unread);
+      badge.classList.toggle('at', !!this.pingUnread);
       badge.hidden = false;
       const peek = g.querySelector('.gchat-peek');
       peek.innerHTML = ''; peek.appendChild(this.chatLine(c)); peek.hidden = false;
       const pi = peek.querySelector('img');
       if (pi && gif) { const k = Math.min(1, 80 / gif.h); pi.width = Math.round(gif.w * k); pi.height = Math.round(gif.h * k); }
-      clearTimeout(this.peekT); this.peekT = setTimeout(() => { peek.hidden = true; }, 3500);
+      clearTimeout(this.peekT); this.peekT = setTimeout(() => { peek.hidden = true; }, ping ? 7000 : 3500);
     }
   }
 
@@ -501,7 +514,7 @@ export class Room {
       g.classList.toggle('open', on);
       g.querySelector('.gchat-toggle').setAttribute('aria-expanded', on);
       if (on) {
-        this.unread = 0; g.querySelector('.gchat-badge').hidden = true; g.querySelector('.gchat-peek').hidden = true;
+        this.unread = 0; this.pingUnread = false; g.querySelector('.gchat-badge').hidden = true; g.querySelector('.gchat-peek').hidden = true;
         const log = g.querySelector('.gchat-log'); log.scrollTop = log.scrollHeight;
         setTimeout(() => g.querySelector('input').focus({ preventScroll: true }), 0);
       } else g.querySelector('input').blur();
@@ -528,7 +541,7 @@ export class Room {
   chatLine(c) {
     if (!c.from) return el(`<p class="chat-sys">${esc(c.text)}</p>`);
     if (c.gif) return el(`<p class="chat-gifline"><b style="--c:${c.color}">${esc(c.name)}</b>${gifHtml(c.gif)}</p>`);
-    return el(`<p><b style="--c:${c.color}">${esc(c.name)}</b>${esc(c.text)}</p>`);
+    return el(`<p class="${c.ping ? 'ping' : ''}"><b style="--c:${c.color}">${esc(c.name)}</b>${mentionHtml(c.text)}</p>`);
   }
 
   // ---------- 화면 ----------
@@ -560,7 +573,7 @@ export class Room {
           <section class="panel chat">
             <h3>대화</h3>
             <div class="chat-log" aria-live="polite"></div>
-            <form class="chat-form"><input name="t" maxlength="120" autocomplete="off" placeholder="메시지를 입력하세요" aria-label="채팅 메시지"><button class="btn-small" type="submit">보내기</button></form>
+            <form class="chat-form"><input name="t" maxlength="120" autocomplete="off" placeholder="메시지 (@이름으로 부르기)" aria-label="채팅 메시지"><button class="btn-small" type="submit">보내기</button></form>
           </section>
         </div>
         <div class="stage">
@@ -569,7 +582,7 @@ export class Room {
             <div class="gchat-peek" hidden></div>
             <div class="gchat-panel">
               <div class="gchat-log" aria-live="polite"></div>
-              <form><input name="t" maxlength="120" autocomplete="off" placeholder="메시지 입력 후 엔터" aria-label="게임 중 채팅"><button class="btn-small" type="submit">보내기</button></form>
+              <form><input name="t" maxlength="120" autocomplete="off" placeholder="메시지 입력 후 엔터 · @로 부르기" aria-label="게임 중 채팅"><button class="btn-small" type="submit">보내기</button></form>
             </div>
             <button class="gchat-toggle" type="button" aria-expanded="false" aria-label="채팅 열기">대화<span class="gchat-badge" hidden></span></button>
           </div>
@@ -585,6 +598,8 @@ export class Room {
     this.root.querySelector('.invite').onclick = () => this.copyInvite();
     attachGif(this.root.querySelector('.chat-form'), (g) => this.sendChat('', g));
     attachGif(this.root.querySelector('.gchat form'), (g) => this.sendChat('', g), { host: this.root.querySelector('.gchat-panel') });
+    attachMention(this.root.querySelector('.chat-form input'), () => this.mentionable(), { all: true });
+    attachMention(this.root.querySelector('.gchat form input'), () => this.mentionable(), { all: true, host: this.root.querySelector('.gchat-panel') });
     this.root.querySelector('.chat-form').onsubmit = (e) => {
       e.preventDefault();
       const inp = e.target.elements.t;

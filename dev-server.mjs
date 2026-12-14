@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { CHAT_KEEP, cleanChat, cleanGif, gifHostOk, gifSearch, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './worker/core.js';
+import { CHAT_KEEP, cleanChat, cleanTo, cleanGif, gifHostOk, gifSearch, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './worker/core.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT || '8787', 10);
@@ -175,6 +175,7 @@ function wsAccept(req, socket) {
 const chatLog = [];
 const chatters = new Set();
 const chatCast = (obj) => { const s = JSON.stringify(obj); for (const w of chatters) w.send(s); };
+const chatPeople = () => [...chatters].filter((w) => w.chat.name).map((w) => ({ id: w.chat.id, name: w.chat.name, color: w.chat.color })).slice(0, 150);
 function chatConnect(req, socket, url) {
   const did = cleanId(url.searchParams.get('did')), fp = cleanId(url.searchParams.get('fp')), ip = ipOf(req);
   const ws = wsAccept(req, socket);
@@ -182,12 +183,17 @@ function chatConnect(req, socket, url) {
   if (ban) { ws.send(JSON.stringify({ t: 'banned', reason: ban.reason || '' })); setTimeout(() => ws.close(), 50); return; }
   ws.chat = { id: crypto.randomUUID().slice(0, 8), times: [] };
   chatters.add(ws);
-  ws.send(JSON.stringify({ t: 'hello', you: ws.chat.id, log: chatLog, online: chatters.size }));
+  ws.send(JSON.stringify({ t: 'hello', you: ws.chat.id, log: chatLog, online: chatters.size, people: chatPeople() }));
   chatCast({ t: 'online', n: chatters.size });
   ws.onmessage = (raw) => {
     if (raw.length > 2000) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'ping') { ws.send('{"t":"pong"}'); return; }
+    if (m.t === 'who') {
+      ws.chat.name = String(m.name || '').trim() ? cleanName(m.name) : ''; ws.chat.color = cleanColor(m.color);
+      chatCast({ t: 'people', list: chatPeople() });
+      return;
+    }
     if (m.t !== 'say') return;
     const text = cleanChat(m.text);
     const gif = cleanGif(m.gif);
@@ -197,10 +203,12 @@ function chatConnect(req, socket, url) {
     if (!rl.ok) { ws.send('{"t":"slow"}'); return; }
     const msg = { name: cleanName(m.name), color: cleanColor(m.color), text: gif ? '' : text, at: Date.now(), from: ws.chat.id };
     if (gif) msg.gif = gif;
+    const to = !gif && cleanTo(m.to);
+    if (to) msg.to = to;
     chatLog.push(msg); while (chatLog.length > CHAT_KEEP) chatLog.shift();
     chatCast({ t: 'msg', m: msg });
   };
-  ws.onclose = () => { chatters.delete(ws); chatCast({ t: 'online', n: chatters.size }); };
+  ws.onclose = () => { chatters.delete(ws); chatCast({ t: 'online', n: chatters.size }); chatCast({ t: 'people', list: chatPeople() }); };
 }
 
 server.on('upgrade', (req, socket) => {

@@ -2,7 +2,7 @@
 // 1) public/ 폴더의 정적 파일 서비스
 // 2) /ws : 게임별 Durable Object(Lobby)로 연결 → 방 배정, WebRTC 시그널, P2P가 막히면 중계(프록시)
 // 3) /api/admin/* : 관리자 Durable Object(Admin) → 접속자 목록, 킥, 밴(기기·IP), 밴 해제
-import { CHAT_KEEP, cleanChat, cleanGif, gifHostOk, gifSearch, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './core.js';
+import { CHAT_KEEP, cleanChat, cleanTo, cleanGif, gifHostOk, gifSearch, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './core.js';
 
 const MAX_MSG = 64 * 1024;
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -368,6 +368,13 @@ export class ChatHub {
 
   broadcast(obj) { const s = JSON.stringify(obj); for (const w of this.live()) { try { w.send(s); } catch {} } }
 
+  // 맨션 목록용: 지금 접속해 있고 이름을 알려 준 사람들
+  people() {
+    const out = [];
+    for (const w of this.live()) { try { const a = w.deserializeAttachment(); if (a.name) out.push({ id: a.id, name: a.name, color: a.color }); } catch {} }
+    return out.slice(0, 150);
+  }
+
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/admin/clear') {
@@ -394,7 +401,7 @@ export class ChatHub {
     this.ctx.acceptWebSocket(server);
     const id = crypto.randomUUID().slice(0, 8);
     server.serializeAttachment({ id, did, fp, ip, times: [] });
-    server.send(JSON.stringify({ t: 'hello', you: id, log: await this.history(), online: this.live().length }));
+    server.send(JSON.stringify({ t: 'hello', you: id, log: await this.history(), online: this.live().length, people: this.people() }));
     this.broadcast({ t: 'online', n: this.live().length });
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -402,6 +409,15 @@ export class ChatHub {
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > 2000) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
+    if (m.t === 'who') {
+      const a = ws.deserializeAttachment();
+      const name = String(m.name || '').trim() ? cleanName(m.name) : '';
+      if (a.name === name && a.color === cleanColor(m.color)) return;
+      a.name = name; a.color = cleanColor(m.color);
+      ws.serializeAttachment(a);
+      this.broadcast({ t: 'people', list: this.people() });
+      return;
+    }
     if (m.t !== 'say') return;
     const a = ws.deserializeAttachment();
     const text = cleanChat(m.text);
@@ -414,6 +430,8 @@ export class ChatHub {
     if (!rl.ok) { ws.send(JSON.stringify({ t: 'slow' })); return; }
     const msg = { name: cleanName(m.name), color: cleanColor(m.color), text: gif ? '' : text, at: now, from: a.id };
     if (gif) msg.gif = gif;
+    const to = !gif && cleanTo(m.to);
+    if (to) msg.to = to;
     const log = await this.history();
     log.push(msg);
     while (log.length > CHAT_KEEP) log.shift();
@@ -424,6 +442,7 @@ export class ChatHub {
   bye(ws) {
     try { const a = ws.deserializeAttachment(); if (a.left) return; a.left = true; ws.serializeAttachment(a); } catch {}
     this.broadcast({ t: 'online', n: this.live().length });
+    this.broadcast({ t: 'people', list: this.people() });
   }
   async webSocketClose(ws, code) { this.bye(ws); try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch {} }
   async webSocketError(ws) { this.bye(ws); }

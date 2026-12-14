@@ -80,6 +80,13 @@ export class LoginGuard {
 export const CHAT_KEEP = 50;            // 새로 들어온 사람에게 보여줄 최근 메시지 수
 export function cleanChat(s) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 140); }
 
+// 맨션: 부른 사람 id 목록 (최대 8명)
+export function cleanTo(a) {
+  if (!Array.isArray(a)) return null;
+  const out = [...new Set(a.map((x) => String(x || '')).filter((x) => /^[A-Za-z0-9_-]{1,40}$/.test(x)))].slice(0, 8);
+  return out.length ? out : null;
+}
+
 // ===== GIF =====
 // 채팅 GIF는 우리 서버 프록시 주소(/api/gifm?u=...)만 받아요 (아무 외부 이미지나 못 넣게)
 export function cleanGif(g) {

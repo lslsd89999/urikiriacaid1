@@ -1460,3 +1460,22 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; font-synt
   .jg-side { flex: none; order: -1; }
   .jg-tip { font-size: 12.5px; }
 }
+
+/* ===== 맨션 (@부르기) ===== */
+.at-list { position: absolute; z-index: 45; min-width: 190px; max-width: min(300px, 90vw); background: var(--paper); border: var(--line); border-radius: 14px; box-shadow: 0 5px 0 var(--ink); padding: 5px; display: flex; flex-direction: column; gap: 2px; }
+.at-list[hidden] { display: none; }
+.at-list button { display: flex; align-items: center; gap: 8px; border: 0; background: none; font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 9px; cursor: pointer; text-align: left; color: var(--ink); }
+.at-list button.on, .at-list button:hover { background: #FFE27A; }
+.at-list button b { font-weight: 800; }
+.at-list button small { color: #6E6A88; font-size: 12px; }
+.at-list .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c); border: 2px solid var(--ink); }
+.at-empty { margin: 6px 8px; color: #6E6A88; font-size: 13px; }
+b.at { color: #2440CF; font-weight: 800; border: 0 !important; margin: 0 !important; }
+p.ping { background: #FFF1B8; border-radius: 10px; box-shadow: inset 4px 0 0 var(--sun); padding: 3px 8px !important; margin-left: -6px !important; margin-right: -6px !important; animation: at-ping .9s ease-out 2; }
+@keyframes at-ping { 0% { background: #FFC21A; } 100% { background: #FFF1B8; } }
+.gchat-badge.at { background: var(--sun); color: var(--ink); font-weight: 900; font-size: 14px; animation: at-bounce .6s ease-in-out infinite; }
+@keyframes at-bounce { 50% { transform: translateY(-4px); } }
+.hall-ping { max-width: min(300px, 80vw); text-align: left; background: var(--paper); border: var(--line); border-radius: 16px 16px 4px 16px; box-shadow: var(--pop); padding: 10px 14px; font: inherit; font-size: 14px; cursor: pointer; animation: yt-pop .35s cubic-bezier(.3,1.5,.6,1); }
+.hall-ping b { color: #B23A1E; }
+.hall-ping span { display: block; margin-top: 3px; color: #3A355A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { p.ping, .gchat-badge.at, .hall-ping { animation: none; } }

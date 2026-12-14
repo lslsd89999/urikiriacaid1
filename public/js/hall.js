@@ -1,6 +1,7 @@
 // 처음 화면 전체 채팅 (사이트에 들어온 모든 사람)
 import { esc } from './input.js';
 import { attachGif, safeGif, gifHtml } from './gif.js';
+import { attachMention, mentionTargets, mentionHtml, safeTo, pinged } from './mention.js';
 import { getDevice } from './fp.js';
 import { sfx } from './sfx.js';
 
@@ -16,7 +17,7 @@ export class Hall {
       <section class="hall-panel" aria-label="전체 채팅">
         <header class="hall-head"><h2>전체 채팅</h2><span class="hall-online"></span><button type="button" class="hall-close" aria-label="채팅 닫기">닫기</button></header>
         <div class="hall-log" aria-live="polite"></div>
-        <form class="hall-form"><input name="t" maxlength="140" autocomplete="off" placeholder="모두에게 보낼 메시지" aria-label="전체 채팅 메시지"><button class="btn-small" type="submit">보내기</button></form>
+        <form class="hall-form"><input name="t" maxlength="140" autocomplete="off" placeholder="모두에게 보낼 메시지 (@로 부르기)" aria-label="전체 채팅 메시지"><button class="btn-small" type="submit">보내기</button></form>
         <p class="hall-note">게임 방에 들어가면 그 방 친구들끼리만 대화하는 채팅으로 바뀌어요.</p>
       </section>
       <button type="button" class="hall-toggle" aria-expanded="false">전체 채팅 <span class="hall-count"></span><span class="gchat-badge" hidden></span></button>`;
@@ -26,6 +27,8 @@ export class Hall {
     this.$('.hall-close').onclick = () => this.open(false);
     this.$('.hall-form').onsubmit = (e) => { e.preventDefault(); this.send(); };
     attachGif(this.$('.hall-form'), (g) => this.send(g));
+    this.people = [];
+    attachMention(this.$('.hall-form input'), () => this.mentionable());
     this.$('.hall-form input').addEventListener('keydown', (e) => { if (e.key === 'Escape') this.open(false); });
   }
 
@@ -33,7 +36,8 @@ export class Hall {
     this.el.classList.toggle('open', on);
     this.$('.hall-toggle').setAttribute('aria-expanded', on);
     if (on) {
-      this.unread = 0; this.$('.gchat-badge').hidden = true;
+      this.unread = 0; this.pingUnread = false; this.$('.gchat-badge').hidden = true;
+      const tp = this.el.querySelector('.hall-ping'); if (tp) tp.remove();
       const log = this.$('.hall-log'); log.scrollTop = log.scrollHeight;
       setTimeout(() => this.$('.hall-form input').focus({ preventScroll: true }), 0);
     }
@@ -57,12 +61,28 @@ export class Hall {
         this.retryT = setTimeout(() => this.connect(), this.retry);
       }
     };
-    ws.onopen = () => { this.retry = 0; };
+    ws.onopen = () => { this.retry = 0; this.lastWho = ''; this.sayWho(); };
     this.pinger = setInterval(() => { if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
+    // 이름이 바뀌면 맨션 목록에도 알려요
+    clearInterval(this.whoT);
+    this.whoT = setInterval(() => this.sayWho(), 2500);
   }
+
+  // 맨션 목록에 내 이름 알리기
+  sayWho() {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    const p = this.getProfile();
+    const key = `${p.name.trim()}|${p.color}`;
+    if (key === this.lastWho) return;
+    this.lastWho = key;
+    this.ws.send(JSON.stringify({ t: 'who', name: p.name.trim(), color: p.color }));
+  }
+
+  mentionable() { return (this.people || []).filter((p) => p.id !== this.you); }
 
   close() {
     this.stopped = true;
+    clearInterval(this.whoT);
     clearTimeout(this.retryT);
     clearInterval(this.pinger);
     try { this.ws && this.ws.close(); } catch {}
@@ -83,15 +103,24 @@ export class Hall {
       log.innerHTML = m.log.length ? '' : '<p class="hall-empty">아직 아무 말도 없어요. 먼저 인사해 보세요!</p>';
       for (const x of m.log) this.add(x, true);
       this.setOnline(m.online);
+      this.people = m.people || [];
     } else if (m.t === 'online') this.setOnline(m.n);
+    else if (m.t === 'people') this.people = Array.isArray(m.list) ? m.list : [];
     else if (m.t === 'msg') {
-      this.add(m.m);
+      const to = safeTo(m.m.to);
+      const ping = m.m.from !== this.you && to && to.includes(this.you);
+      this.add(m.m, false, ping);
       if (m.m.from !== this.you) {
         if (!this.el.classList.contains('open')) {
           this.unread++;
-          const b = this.$('.gchat-badge'); b.textContent = this.unread > 9 ? '9+' : String(this.unread); b.hidden = false;
+          if (ping) this.pingUnread = true;
+          const b = this.$('.gchat-badge'); b.textContent = this.pingUnread ? '@' : this.unread > 9 ? '9+' : String(this.unread); b.hidden = false;
+          b.classList.toggle('at', !!this.pingUnread);
         }
-        sfx.play('chat');
+        if (ping) {
+          pinged(m.m.name);
+          this.toastPing(m.m);
+        } else sfx.play('chat');
       }
     } else if (m.t === 'slow') this.note('너무 빨라요. 잠깐 쉬었다 보내 주세요.');
     else if (m.t === 'clear') { this.$('.hall-log').innerHTML = '<p class="hall-empty">관리자가 채팅을 비웠어요.</p>'; }
@@ -102,7 +131,17 @@ export class Hall {
     }
   }
 
-  add(x, quiet) {
+  // 채팅을 닫아 두었을 때 불리면 버튼 위에 말풍선
+  toastPing(x) {
+    if (this.el.classList.contains('open')) return;
+    let tp = this.el.querySelector('.hall-ping');
+    if (!tp) { tp = document.createElement('button'); tp.type = 'button'; tp.className = 'hall-ping'; this.el.insertBefore(tp, this.$('.hall-toggle')); tp.onclick = () => this.open(true); }
+    tp.innerHTML = `<b>${esc(x.name)}</b> 님이 불렀어요<span></span>`;
+    tp.querySelector('span').textContent = x.text.length > 40 ? x.text.slice(0, 39) + '…' : x.text;
+    clearTimeout(this.tpT); this.tpT = setTimeout(() => tp.remove(), 9000);
+  }
+
+  add(x, quiet, ping) {
     const log = this.$('.hall-log');
     const empty = log.querySelector('.hall-empty');
     if (empty) empty.remove();
@@ -113,7 +152,8 @@ export class Hall {
     const g = safeGif(x.gif);
     p.innerHTML = `<time>${hm}</time><b style="--c:${esc(x.color)}">${esc(x.name)}</b><span></span>`;
     if (g) { p.classList.add('hall-gifline'); p.querySelector('span').innerHTML = gifHtml(g, 200); }
-    else p.querySelector('span').textContent = x.text;
+    else p.querySelector('span').innerHTML = mentionHtml(x.text);
+    if (ping || (quiet && x.from !== this.you && safeTo(x.to) && safeTo(x.to).includes(this.you))) p.classList.add('ping');
     log.appendChild(p);
     // GIF는 늦게 그려지니까 다 불러오면 한 번 더 맨 아래로
     const img = p.querySelector('img');
@@ -136,7 +176,8 @@ export class Hall {
     const prof = this.getProfile();
     if (!prof.name.trim()) { this.note('채팅하려면 위쪽 이름표에 이름을 먼저 적어 주세요.'); this.needName(); return; }
     if (!this.ws || this.ws.readyState !== 1) { this.note('연결 중이에요. 잠시 뒤 다시 보내 주세요.'); return; }
-    this.ws.send(JSON.stringify(gif ? { t: 'say', gif, name: prof.name.trim(), color: prof.color } : { t: 'say', text, name: prof.name.trim(), color: prof.color }));
+    const to = gif ? null : mentionTargets(text, this.mentionable());
+    this.ws.send(JSON.stringify(gif ? { t: 'say', gif, name: prof.name.trim(), color: prof.color } : { t: 'say', text, to, name: prof.name.trim(), color: prof.color }));
     if (!gif) inp.value = '';
   }
 }

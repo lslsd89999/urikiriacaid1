@@ -78,6 +78,75 @@ export class LoginGuard {
 // ===== 전체 채팅 =====
 export const CHAT_KEEP = 50;            // 새로 들어온 사람에게 보여줄 최근 메시지 수
 export function cleanChat(s) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 140); }
+
+// ===== GIF =====
+// 채팅 GIF는 우리 서버 프록시 주소(/api/gifm?u=...)만 받아요 (아무 외부 이미지나 못 넣게)
+export function cleanGif(g) {
+  if (!g || typeof g !== 'object') return null;
+  const u = String(g.u || '');
+  if (u.length > 700 || !/^\/api\/gifm\?u=[A-Za-z0-9%._~!*'()-]+$/.test(u)) return null;
+  const w = Math.max(1, Math.min(600, g.w | 0)), h = Math.max(1, Math.min(600, g.h | 0));
+  return { u, w, h };
+}
+// GIF 이미지를 받아올 수 있는 곳 (프록시가 이 주소들만 대신 가져와요)
+export function gifHostOk(raw) {
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' && /(^|\.)(klipy\.com|klipy\.co|giphy\.com)$/.test(u.hostname);
+  } catch { return false; }
+}
+const prox = (url) => (url ? '/api/gifm?u=' + encodeURIComponent(url) : null);
+const pickSize = (v) => (v && (v.webp || v.gif || v)) || null;
+// KLIPY 결과 한 개 → { id, p: 미리보기, f: 보낼 크기 }
+export function fromKlipy(it) {
+  if (!it || it.type === 'ad') return null;
+  const f = it.file || it.files || {};
+  const sz = (k) => { const v = pickSize(f[k]); return v && v.url ? { u: prox(v.url), w: v.width | 0 || 200, h: v.height | 0 || 200 } : null; };
+  let p = sz('sm') || sz('xs') || sz('md'), full = sz('md') || sz('sm') || sz('hd');
+  if (!p) {
+    // 모양이 달라도 gif/webp 주소를 찾아 써요
+    const found = [];
+    const walk = (o, d) => { if (!o || d > 4) return; if (typeof o === 'object') { if (typeof o.url === 'string' && /\.(gif|webp)(\?|$)/.test(o.url)) found.push(o); for (const k in o) walk(o[k], d + 1); } };
+    walk(f, 0);
+    if (!found.length) return null;
+    const a = found[0];
+    p = full = { u: prox(a.url), w: a.width | 0 || 200, h: a.height | 0 || 200 };
+  }
+  return { id: String(it.id || it.slug || p.u).slice(0, 80), t: String(it.title || '').slice(0, 60), p, f: full };
+}
+export function fromGiphy(it) {
+  const im = it && it.images;
+  if (!im) return null;
+  const s = im.fixed_width_small || im.fixed_width || im.downsized;
+  const f = im.fixed_width || im.downsized || s;
+  if (!s || !f) return null;
+  const one = (v) => ({ u: prox(v.webp || v.url), w: +v.width || 200, h: +v.height || 200 });
+  return { id: String(it.id).slice(0, 80), t: String(it.title || '').slice(0, 60), p: one(s), f: one(f) };
+}
+// 검색 (없으면 인기 GIF). env: KLIPY_API_KEY 또는 GIPHY_API_KEY
+export async function gifSearch(env, q, page, fetchImpl = fetch) {
+  q = String(q || '').trim().slice(0, 50);
+  page = Math.max(1, Math.min(20, page | 0 || 1));
+  if (env.KLIPY_API_KEY) {
+    const base = `https://api.klipy.com/api/v1/${encodeURIComponent(env.KLIPY_API_KEY)}/gifs/`;
+    const qs = new URLSearchParams({ page: String(page), per_page: '24', customer_id: 'urikiri-arcade', locale: 'kr', content_filter: 'medium' });
+    if (q) qs.set('q', q);
+    const r = await fetchImpl(base + (q ? 'search' : 'trending') + '?' + qs);
+    if (!r.ok) throw new Error('klipy ' + r.status);
+    const d = await r.json();
+    const list = (d && d.data && (d.data.data || d.data)) || [];
+    return { items: (Array.isArray(list) ? list : []).map(fromKlipy).filter(Boolean), more: !!(d.data && d.data.has_next), by: 'KLIPY' };
+  }
+  if (env.GIPHY_API_KEY) {
+    const qs = new URLSearchParams({ api_key: env.GIPHY_API_KEY, limit: '24', offset: String((page - 1) * 24), rating: 'pg', lang: 'ko', bundle: 'messaging_non_clips' });
+    if (q) qs.set('q', q);
+    const r = await fetchImpl(`https://api.giphy.com/v1/gifs/${q ? 'search' : 'trending'}?${qs}`);
+    if (!r.ok) throw new Error('giphy ' + r.status);
+    const d = await r.json();
+    return { items: (d.data || []).map(fromGiphy).filter(Boolean), more: (d.pagination && d.pagination.total_count > page * 24) || false, by: 'GIPHY' };
+  }
+  return null;
+}
 // 3초에 4개까지
 export function chatAllowed(times, now) {
   const recent = (times || []).filter((t) => now - t < 3000);

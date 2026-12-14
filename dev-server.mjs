@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { CHAT_KEEP, cleanChat, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './worker/core.js';
+import { CHAT_KEEP, cleanChat, cleanGif, gifHostOk, gifSearch, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './worker/core.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT || '8787', 10);
@@ -81,6 +81,36 @@ async function admin(req, res, url) {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.end('ok'); return; }
+  if (url.pathname === '/api/gif') {
+    res.setHeader('content-type', 'application/json');
+    // 테스트용: FAKE_GIF=1 이면 가짜 결과
+    if (process.env.FAKE_GIF) {
+      const q = url.searchParams.get('q') || '';
+      const items = Array.from({ length: 12 }, (_, i) => {
+        const u = '/api/gifm?u=' + encodeURIComponent(`https://static.klipy.com/fake/${encodeURIComponent(q || 'trend')}-${i}.gif`);
+        return { id: `${q}-${i}`, t: `${q} ${i}`, p: { u, w: 120, h: 90 + (i % 3) * 20 }, f: { u, w: 220, h: 165 + (i % 3) * 30 } };
+      });
+      res.end(JSON.stringify({ ok: true, items, more: false, by: 'FAKE' }));
+      return;
+    }
+    gifSearch(process.env, url.searchParams.get('q'), +url.searchParams.get('page'))
+      .then((r) => res.end(JSON.stringify(r ? { ok: true, ...r } : { ok: false, why: 'nokey' })))
+      .catch(() => res.end('{"ok":false,"why":"error"}'));
+    return;
+  }
+  if (url.pathname === '/api/gifm') {
+    const u = url.searchParams.get('u') || '';
+    if (!gifHostOk(u)) { res.statusCode = 400; res.end('bad'); return; }
+    if (process.env.FAKE_GIF) {
+      // 1x1 픽셀 대신 색이 다른 작은 GIF (주소마다 색이 달라요)
+      let hsh = 0; for (const ch of u) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
+      const c = [hsh & 255, (hsh >> 8) & 255, (hsh >> 16) & 255];
+      const gif = Buffer.from([0x47,0x49,0x46,0x38,0x39,0x61,1,0,1,0,0x80,0,0,c[0],c[1],c[2],0,0,0,0x2c,0,0,0,0,1,0,1,0,0,2,2,0x44,1,0,0x3b]);
+      res.setHeader('content-type', 'image/gif'); res.end(gif); return;
+    }
+    fetch(u).then(async (r) => { res.setHeader('content-type', r.headers.get('content-type') || 'image/gif'); res.end(Buffer.from(await r.arrayBuffer())); }).catch(() => { res.statusCode = 404; res.end(); });
+    return;
+  }
   if (url.pathname === '/api/where') { res.setHeader('content-type', 'application/json'); res.end('{"edge":"","lobby":""}'); return; }
   if (url.pathname === '/api/ice') {
     res.setHeader('content-type', 'application/json');
@@ -160,11 +190,13 @@ function chatConnect(req, socket, url) {
     if (m.t === 'ping') { ws.send('{"t":"pong"}'); return; }
     if (m.t !== 'say') return;
     const text = cleanChat(m.text);
-    if (!text) return;
+    const gif = cleanGif(m.gif);
+    if (!text && !gif) return;
     const rl = chatAllowed(ws.chat.times, Date.now());
     ws.chat.times = rl.times;
     if (!rl.ok) { ws.send('{"t":"slow"}'); return; }
-    const msg = { name: cleanName(m.name), color: cleanColor(m.color), text, at: Date.now(), from: ws.chat.id };
+    const msg = { name: cleanName(m.name), color: cleanColor(m.color), text: gif ? '' : text, at: Date.now(), from: ws.chat.id };
+    if (gif) msg.gif = gif;
     chatLog.push(msg); while (chatLog.length > CHAT_KEEP) chatLog.shift();
     chatCast({ t: 'msg', m: msg });
   };

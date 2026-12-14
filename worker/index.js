@@ -2,7 +2,7 @@
 // 1) public/ 폴더의 정적 파일 서비스
 // 2) /ws : 게임별 Durable Object(Lobby)로 연결 → 방 배정, WebRTC 시그널, P2P가 막히면 중계(프록시)
 // 3) /api/admin/* : 관리자 Durable Object(Admin) → 접속자 목록, 킥, 밴(기기·IP), 밴 해제
-import { CHAT_KEEP, cleanChat, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './core.js';
+import { CHAT_KEEP, cleanChat, cleanGif, gifHostOk, gifSearch, chatAllowed, GAME_IDS, KICK_BLOCK_MS, newDid, cleanName, cleanColor, cleanId, cleanGame, pub, pickRoom, hostOf, findBan, LoginGuard } from './core.js';
 
 const MAX_MSG = 64 * 1024;
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -25,6 +25,23 @@ export default {
     }
     if (url.pathname === '/health') return new Response('ok');
     if (url.pathname === '/api/ice') return json({ iceServers: await iceServers(env), turn: hasTurn(env) });
+    if (url.pathname === '/api/gif') {
+      // GIF 검색 (키는 서버에만 있어요)
+      try {
+        const r = await gifSearch(env, url.searchParams.get('q'), +url.searchParams.get('page'));
+        if (!r) return json({ ok: false, why: 'nokey' });
+        return new Response(JSON.stringify({ ok: true, ...r }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+      } catch { return json({ ok: false, why: 'error' }); }
+    }
+    if (url.pathname === '/api/gifm') {
+      // GIF 이미지를 대신 받아 와서 보여 줘요 (학교에서 GIF 사이트가 막혀도 보이게)
+      const u = url.searchParams.get('u') || '';
+      if (!gifHostOk(u)) return new Response('안 되는 주소예요', { status: 400 });
+      const r = await fetch(u, { cf: { cacheEverything: true, cacheTtl: 86400 } });
+      const type = r.headers.get('content-type') || '';
+      if (!r.ok || !/^(image|video)\//.test(type)) return new Response('없어요', { status: 404 });
+      return new Response(r.body, { headers: { 'content-type': type, 'cache-control': 'public, max-age=86400, immutable' } });
+    }
     if (url.pathname === '/api/where') {
       // 연결 경로 확인: 내가 붙은 Cloudflare 위치 + 게임 서버(Durable Object)가 있는 위치
       const game = cleanGame(url.searchParams.get('game')) || 'tag';
@@ -388,13 +405,15 @@ export class ChatHub {
     if (m.t !== 'say') return;
     const a = ws.deserializeAttachment();
     const text = cleanChat(m.text);
-    if (!text) return;
+    const gif = cleanGif(m.gif);
+    if (!text && !gif) return;
     const now = Date.now();
     const rl = chatAllowed(a.times, now);
     a.times = rl.times;
     ws.serializeAttachment(a);
     if (!rl.ok) { ws.send(JSON.stringify({ t: 'slow' })); return; }
-    const msg = { name: cleanName(m.name), color: cleanColor(m.color), text, at: now, from: a.id };
+    const msg = { name: cleanName(m.name), color: cleanColor(m.color), text: gif ? '' : text, at: now, from: a.id };
+    if (gif) msg.gif = gif;
     const log = await this.history();
     log.push(msg);
     while (log.length > CHAT_KEEP) log.shift();

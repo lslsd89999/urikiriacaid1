@@ -1,5 +1,6 @@
 // 방: 접속, 방장 결정, 대기실, 게임 시작/종료, 채팅
 import { Net } from './net.js';
+import { attachGif, safeGif, gifHtml, closeGif } from './gif.js';
 import { PLAYER_COLORS, CTRL_TEXT, icon } from './catalog.js';
 import { sfx } from './sfx.js';
 import { esc, el } from './input.js';
@@ -150,6 +151,7 @@ export class Room {
 
   destroy() {
     this.dead = true;
+    closeGif();
     window.removeEventListener('keydown', this.onEnter);
     clearInterval(this.pingT);
     this.stopGame();
@@ -300,7 +302,12 @@ export class Room {
         this.game.hostInput(from, d.i);
         break;
       }
-      case 'chat': this.addChat(from, String(d.text || '').slice(0, 120)); sfx.play('chat'); break;
+      case 'chat': {
+        const g = safeGif(d.gif);
+        if (g) this.addChat(from, '', g); else this.addChat(from, String(d.text || '').slice(0, 120));
+        sfx.play('chat');
+        break;
+      }
       case 'ping': this.net.send(from, { t: 'pong', c: d.c }); break;
       case 'pong': {
         if (typeof d.c !== 'number') break;
@@ -441,21 +448,22 @@ export class Room {
   }
 
   // ---------- 채팅 ----------
-  sendChat(text) {
+  sendChat(text, gif) {
     text = String(text || '').trim().slice(0, 120);
-    if (!text) return;
+    gif = safeGif(gif);
+    if (!text && !gif) return;
     // 도배 방지: 3초에 4개까지
     const now = Date.now();
     this.sent = (this.sent || []).filter((t) => now - t < 3000);
     if (this.sent.length >= 4) { this.toast('너무 빨라요. 잠깐 쉬었다 보내 주세요'); return false; }
     this.sent.push(now);
-    this.net.broadcast({ t: 'chat', text });
-    this.addChat(this.me, text);
+    this.net.broadcast(gif ? { t: 'chat', gif } : { t: 'chat', text });
+    this.addChat(this.me, gif ? '' : text, gif);
     return true;
   }
 
-  addChat(from, text) {
-    const c = { from, text, name: from ? this.nameOf(from) : '', color: from ? this.colorOf(from) : '' };
+  addChat(from, text, gif) {
+    const c = { from, text, gif, name: from ? this.nameOf(from) : '', color: from ? this.colorOf(from) : '' };
     this.chatLog.push(c);
     if (this.chatLog.length > 80) this.chatLog.shift();
     for (const sel of ['.chat-log', '.gchat-log']) {
@@ -466,7 +474,7 @@ export class Room {
       box.scrollTop = box.scrollHeight;
     }
     // 게임 중이면 캐릭터 위 말풍선 + 안 읽은 표시
-    if (from && this.game && this.game.onChat) { try { this.game.onChat(from, text); } catch {} }
+    if (from && this.game && this.game.onChat) { try { this.game.onChat(from, gif ? '(GIF)' : text); } catch {} }
     const g = this.root.querySelector('.gchat');
     if (g && from && from !== this.me && !g.classList.contains('open')) {
       this.unread = (this.unread || 0) + 1;
@@ -475,6 +483,8 @@ export class Room {
       badge.hidden = false;
       const peek = g.querySelector('.gchat-peek');
       peek.innerHTML = ''; peek.appendChild(this.chatLine(c)); peek.hidden = false;
+      const pi = peek.querySelector('img');
+      if (pi && gif) { const k = Math.min(1, 80 / gif.h); pi.width = Math.round(gif.w * k); pi.height = Math.round(gif.h * k); }
       clearTimeout(this.peekT); this.peekT = setTimeout(() => { peek.hidden = true; }, 3500);
     }
   }
@@ -511,6 +521,7 @@ export class Room {
 
   chatLine(c) {
     if (!c.from) return el(`<p class="chat-sys">${esc(c.text)}</p>`);
+    if (c.gif) return el(`<p class="chat-gifline"><b style="--c:${c.color}">${esc(c.name)}</b>${gifHtml(c.gif)}</p>`);
     return el(`<p><b style="--c:${c.color}">${esc(c.name)}</b>${esc(c.text)}</p>`);
   }
 
@@ -566,6 +577,8 @@ export class Room {
     const mute = this.root.querySelector('.mute');
     mute.onclick = () => { const m2 = sfx.toggle(); mute.textContent = m2 ? '소리 꺼짐' : '소리 켜짐'; mute.setAttribute('aria-pressed', m2); };
     this.root.querySelector('.invite').onclick = () => this.copyInvite();
+    attachGif(this.root.querySelector('.chat-form'), (g) => this.sendChat('', g));
+    attachGif(this.root.querySelector('.gchat form'), (g) => this.sendChat('', g), { host: this.root.querySelector('.gchat-panel') });
     this.root.querySelector('.chat-form').onsubmit = (e) => {
       e.preventDefault();
       const inp = e.target.elements.t;

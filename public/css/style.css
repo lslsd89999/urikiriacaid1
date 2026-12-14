@@ -1309,3 +1309,23 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; font-synt
   .rp-picks button { width: 84px; font-size: 40px; }
   .rp-hand { font-size: 54px; }
 }
+
+/* ===== GIF 검색 ===== */
+.gif-btn { flex: none; border: 2px solid var(--ink); border-radius: 999px; background: #fff; font: inherit; font-weight: 800; font-size: 13px; letter-spacing: .02em; padding: 0 11px; cursor: pointer; color: var(--ink); }
+.gif-btn:hover, .gif-btn:focus-visible { background: #FFE45C; }
+.gif-panel { position: absolute; left: 6px; right: 6px; bottom: 58px; z-index: 40; height: min(340px, 62vh); display: flex; flex-direction: column; background: var(--paper, #fff); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 6px 0 var(--ink); padding: 8px; min-width: 260px; }
+.gif-top { display: flex; gap: 6px; }
+.gif-top input { flex: 1; min-width: 0; border: 2px solid var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 15px; background: #fff; }
+.gif-x { border: 0; background: none; font: inherit; font-size: 13px; color: #6B6780; cursor: pointer; padding: 0 4px; }
+.gif-tags { display: flex; gap: 5px; overflow-x: auto; padding: 7px 0 6px; scrollbar-width: none; flex: none; }
+.gif-tags button { flex: none; border: 1.5px solid #CFCBDD; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; padding: 3px 10px; cursor: pointer; }
+.gif-tags button:hover { border-color: var(--ink); }
+.gif-grid { flex: 1; overflow-y: auto; columns: 3 90px; column-gap: 5px; }
+.gif-grid button { display: block; width: 100%; padding: 0; margin: 0 0 5px; border: 0; border-radius: 8px; overflow: hidden; background: #EEEBF5; cursor: pointer; break-inside: avoid; }
+.gif-grid button:focus-visible { outline: 3px solid #3D7BFF; outline-offset: -3px; }
+.gif-grid img { display: block; width: 100%; height: auto; }
+.gif-msg { column-span: all; color: #6B6780; font-size: 14px; text-align: center; margin: 30px 10px; }
+.gif-by { margin: 4px 2px 0; font-size: 11px; color: #9E9AB0; text-align: right; flex: none; }
+.gif-by:empty { display: none; }
+.chat-gif { display: block; max-width: 100%; height: auto; border-radius: 10px; margin: 3px 0 2px; background: #EEEBF5; }
+.chat-gifline b, .hall-gifline b { display: inline-block; }

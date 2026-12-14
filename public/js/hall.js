@@ -1,5 +1,6 @@
 // 처음 화면 전체 채팅 (사이트에 들어온 모든 사람)
 import { esc } from './input.js';
+import { attachGif, safeGif, gifHtml } from './gif.js';
 import { getDevice } from './fp.js';
 import { sfx } from './sfx.js';
 
@@ -24,6 +25,7 @@ export class Hall {
     this.$('.hall-toggle').onclick = () => this.open(!this.el.classList.contains('open'));
     this.$('.hall-close').onclick = () => this.open(false);
     this.$('.hall-form').onsubmit = (e) => { e.preventDefault(); this.send(); };
+    attachGif(this.$('.hall-form'), (g) => this.send(g));
     this.$('.hall-form input').addEventListener('keydown', (e) => { if (e.key === 'Escape') this.open(false); });
   }
 
@@ -108,9 +110,14 @@ export class Hall {
     const hm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
     const p = document.createElement('p');
     if (x.from === this.you) p.className = 'mine';
+    const g = safeGif(x.gif);
     p.innerHTML = `<time>${hm}</time><b style="--c:${esc(x.color)}">${esc(x.name)}</b><span></span>`;
-    p.querySelector('span').textContent = x.text;
+    if (g) { p.classList.add('hall-gifline'); p.querySelector('span').innerHTML = gifHtml(g, 200); }
+    else p.querySelector('span').textContent = x.text;
     log.appendChild(p);
+    // GIF는 늦게 그려지니까 다 불러오면 한 번 더 맨 아래로
+    const img = p.querySelector('img');
+    if (img) img.addEventListener('load', () => { if (log.scrollHeight - log.scrollTop - log.clientHeight < 260) log.scrollTop = log.scrollHeight; }, { once: true });
     while (log.children.length > 60) log.firstChild.remove();
     if (!quiet || true) log.scrollTop = log.scrollHeight;
   }
@@ -122,14 +129,14 @@ export class Hall {
     this.$('.hall-log').scrollTop = 1e9;
   }
 
-  send() {
+  send(gif) {
     const inp = this.$('.hall-form input');
-    const text = inp.value.trim();
-    if (!text) return;
+    const text = gif ? '' : inp.value.trim();
+    if (!text && !gif) return;
     const prof = this.getProfile();
     if (!prof.name.trim()) { this.note('채팅하려면 위쪽 이름표에 이름을 먼저 적어 주세요.'); this.needName(); return; }
     if (!this.ws || this.ws.readyState !== 1) { this.note('연결 중이에요. 잠시 뒤 다시 보내 주세요.'); return; }
-    this.ws.send(JSON.stringify({ t: 'say', text, name: prof.name.trim(), color: prof.color }));
-    inp.value = '';
+    this.ws.send(JSON.stringify(gif ? { t: 'say', gif, name: prof.name.trim(), color: prof.color } : { t: 'say', text, name: prof.name.trim(), color: prof.color }));
+    if (!gif) inp.value = '';
   }
 }

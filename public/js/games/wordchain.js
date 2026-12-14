@@ -2,7 +2,7 @@
 // 사전이 없으니 이상한 단어는 다른 사람들이 "그런 말 없어요!"로 무효 처리해요.
 import { esc, shuffle } from '../input.js';
 
-const LIVES = 2, START_TIME = 15, MIN_TIME = 6, OBJ_WINDOW = 6;
+const LIVES = 2, START_TIME = 15, MIN_TIME = 6, OBJ_WINDOW = 6, PICK_TIME = 15;
 const STARTERS = '사과 기차 바다 하늘 나무 고양이 자동차 학교 구름 토끼 우산 연필 사탕 거울 풍선 기린 수박 피아노 눈사람 강아지 도서관 냉장고 비행기 무지개'.split(' ');
 
 // 한글 음절 나누기/합치기
@@ -62,7 +62,7 @@ export function findNext(arr, chars, used, random) {
 export default class WordChain {
   constructor(api) {
     this.api = api;
-    this.v = { order: [], lives: {}, chain: [], turn: null, left: START_TIME, limit: START_TIME, out: {}, obj: null, myObj: null };
+    this.v = { order: [], lives: {}, chain: [], turn: null, left: START_TIME, limit: START_TIME, out: {}, obj: null, myObj: null, pick: null };
   }
 
   // ===== 방장 =====
@@ -82,7 +82,7 @@ export default class WordChain {
 
   pub(extra = {}) {
     const h = this.H;
-    this.api.event({ k: 'st', order: h.order, lives: h.lives, out: h.out, chain: h.chain.slice(-14), turn: this.cur(), limit: h.limit, obj: h.obj ? { i: h.obj.i, n: h.obj.by.size, need: this.objNeed(h.obj) } : null, dict: h.dict, ...extra });
+    this.api.event({ k: 'st', order: h.order, lives: h.lives, out: h.out, chain: h.chain.slice(-14), turn: this.cur(), limit: h.limit, obj: h.obj ? { i: h.obj.i, n: h.obj.by.size, need: this.objNeed(h.obj) } : null, dict: h.dict, pick: h.pick ? h.pick.by : null, ...extra });
   }
 
   objNeed(o) { const others = this.alive().filter((id) => id !== o.author).length; return Math.max(1, Math.ceil(others / 2)); }
@@ -107,7 +107,9 @@ export default class WordChain {
     const h = this.H;
     if (!h || h.done || !i || h.out[id]) return;
     if (i.obj !== undefined) return this.onObj(id, i.obj | 0);
-    if (typeof i.word !== 'string' || id !== this.cur()) return;
+    if (typeof i.word !== 'string') return;
+    if (h.pick) { if (id === h.pick.by) this.pickWord(id, i); return; }
+    if (id !== this.cur()) return;
     // 사전을 아직 받는 중이면 다 받은 뒤에 검사해요
     if (h.dict === 'loading') { this.dictP.then(() => this.hostInput(id, i)); return; }
     const w = i.word.replace(/\s+/g, '');
@@ -132,6 +134,61 @@ export default class WordChain {
     h.limit = Math.max(MIN_TIME, h.limit - 0.5);
     this.next();
     this.pub({ said: { id, w, kill } });
+  }
+
+  // 하트를 깎게 만든 사람이 새 시작 단어를 정해요 (아무 글자로나, 한방 단어는 안 돼요)
+  pickWord(id, i) {
+    const h = this.H;
+    if (h.dict === 'loading') { this.dictP.then(() => this.hostInput(id, i)); return; }
+    const w = i.word.replace(/\s+/g, '');
+    let why = '';
+    if (!/^[가-힣]{2,15}$/.test(w)) why = '한글 두 글자 이상으로 써 주세요';
+    else if (h.used.has(w)) why = '이미 나온 단어예요';
+    else if (this.dict && !inDict(this.dict, w)) why = '끝투 사전에 없는 단어예요';
+    else if (this.dict && !findNext(this.dict, starts(w), new Set([...h.used, w]), false)) why = '새 시작 단어로는 한방 단어를 쓸 수 없어요';
+    if (why) { this.api.eventTo(id, { k: 'reject', w, why }); return; }
+    h.used.add(w);
+    h.chain.push({ w, id, reset: true });
+    h.pick = null;
+    h.timer = h.limit;
+    this.pub({ said: { id, w, reset: true } });
+  }
+
+  // 정할 사람이 없거나 시간 안에 못 정하면 아무 단어나 골라 줘요
+  autoReset() {
+    const h = this.H;
+    // 먼저 쉬운 기본 단어 중에서, 다 쓰였으면 사전에서 짧은 단어를 골라요
+    const easy = STARTERS.filter((x) => !h.used.has(x));
+    let w = easy.length ? easy[Math.floor(Math.random() * easy.length)] : null;
+    if (!w && this.dict) {
+      for (let t = 0; t < 400 && !w; t++) {
+        const c = this.dict[Math.floor(Math.random() * this.dict.length)];
+        if (c.length >= 2 && c.length <= 3 && !h.used.has(c) && findNext(this.dict, starts(c), new Set([...h.used, c]), false)) w = c;
+      }
+    }
+    if (!w) w = STARTERS.find((x) => !h.used.has(x)) || STARTERS[Math.floor(Math.random() * STARTERS.length)];
+    h.used.add(w);
+    h.chain.push({ w, id: null, reset: true });
+    h.pick = null;
+    h.timer = h.limit;
+    return w;
+  }
+
+  // 하트를 잃은 뒤: 그 사람이 다시 이어 가고(탈락이면 다음 사람), 깎게 만든 사람이 새 단어를 정해요
+  afterLoss(loser, extra) {
+    const h = this.H;
+    const good = h.chain.filter((c) => !c.bad);
+    const author = good[good.length - 1].id;
+    if (h.out[loser]) this.next(); else h.timer = h.limit;
+    this.checkEnd();
+    if (h.done) { this.pub(extra); return; }
+    if (author && author !== loser && !h.out[author] && this.api.present(author)) {
+      h.pick = { by: author, t: PICK_TIME };
+      this.pub({ ...extra, picking: author });
+    } else {
+      const w = this.autoReset();
+      this.pub({ ...extra, auto: w });
+    }
   }
 
   onObj(by, idx) {
@@ -168,15 +225,19 @@ export default class WordChain {
     const h = this.H;
     if (!h || h.done) return;
     if (h.obj) { h.obj.t += dt; if (h.obj.t > OBJ_WINDOW) { h.obj = null; this.pub(); } }
+    if (h.pick) {
+      h.pick.t -= this.api.present(h.pick.by) ? dt : dt * 4;
+      if (Math.ceil(h.pick.t * 2) !== h.lastHalf) { h.lastHalf = Math.ceil(h.pick.t * 2); this.api.setState({ left: Math.max(0, Math.round(h.pick.t * 10) / 10) }); }
+      if (h.pick.t <= 0) { const by = h.pick.by; const w = this.autoReset(); this.pub({ auto: w, slow: by }); }
+      return;
+    }
     const id = this.cur();
     h.timer -= this.api.present(id) ? dt : dt * 4;
     if (Math.ceil(h.timer * 2) !== h.lastHalf) { h.lastHalf = Math.ceil(h.timer * 2); this.api.setState({ left: Math.max(0, Math.round(h.timer * 10) / 10) }); }
     if (h.timer <= 0) {
       const hint = this.dict ? findNext(this.dict, starts(this.lastWord()), h.used, true) : null;
       this.loseLife(id, 'time');
-      this.next();
-      this.pub({ timeout: id, hint });
-      this.checkEnd();
+      this.afterLoss(id, { timeout: id, hint });
     }
   }
 
@@ -184,6 +245,7 @@ export default class WordChain {
     const h = this.H;
     if (!h || h.done || h.out[id]) return;
     h.out[id] = true; h.outOrder.push(id);
+    if (h.pick && h.pick.by === id) this.autoReset();
     if (this.cur() === id) this.next();
     this.pub();
     this.checkEnd();
@@ -191,7 +253,7 @@ export default class WordChain {
 
   hostSnapshot() {
     const h = this.H;
-    return h ? { order: h.order, lives: h.lives, out: h.out, chain: h.chain.slice(-14), turn: this.cur(), limit: h.limit } : null;
+    return h ? { order: h.order, lives: h.lives, out: h.out, chain: h.chain.slice(-14), turn: this.cur(), limit: h.limit, pick: h.pick ? h.pick.by : null } : null;
   }
 
   // ===== 화면 =====
@@ -215,7 +277,7 @@ export default class WordChain {
       e.preventDefault();
       const inp = f.querySelector('input');
       const w = inp.value.trim();
-      if (!w || this.v.turn !== this.api.me) return;
+      if (!w || !this.canType()) return;
       this.api.input({ word: w });
       inp.value = '';
     };
@@ -230,12 +292,19 @@ export default class WordChain {
     this.render();
   }
 
+  // 지금 내가 입력할 수 있나: 내 차례이거나, 내가 새 시작 단어를 정할 사람이거나
+  canType() {
+    const v = this.v, me = this.api.me;
+    if (v.end || v.out[me] || !v.order.includes(me)) return false;
+    return v.pick ? v.pick === me : v.turn === me;
+  }
+
   onState(s) {
     if (s.left === undefined) return;
     this.v.left = s.left;
     const bar = this.$('.wc-timer i');
-    if (bar) { bar.style.width = `${Math.max(0, (s.left / this.v.limit) * 100)}%`; bar.parentElement.classList.toggle('hot', s.left <= 3); }
-    if (s.left <= 3 && s.left > 0 && this.v.turn === this.api.me && Math.abs(s.left - Math.round(s.left)) < 0.01) this.api.sfx('tick');
+    if (bar) { bar.style.width = `${Math.max(0, (s.left / (this.v.pick ? PICK_TIME : this.v.limit)) * 100)}%`; bar.parentElement.classList.toggle('hot', s.left <= 3); }
+    if (s.left <= 3 && s.left > 0 && this.canType() && Math.abs(s.left - Math.round(s.left)) < 0.01) this.api.sfx('tick');
   }
 
   onEvent(e) {
@@ -243,13 +312,18 @@ export default class WordChain {
     if (e.snap) { Object.assign(v, e.snap); this.render(); return; }
     switch (e.k) {
       case 'st': {
-        const wasMine = v.turn === me;
-        Object.assign(v, { order: e.order, lives: e.lives, out: e.out, chain: e.chain, turn: e.turn, limit: e.limit, obj: e.obj });
+        const wasMine = this.canType();
+        Object.assign(v, { order: e.order, lives: e.lives, out: e.out, chain: e.chain, turn: e.turn, limit: e.limit, obj: e.obj, pick: e.pick || null });
         v.dict = e.dict;
-        if (e.said) { this.api.sfx(e.said.kill ? 'boom' : e.said.id === me ? 'good' : 'chat'); if (e.said.kill) this.api.toast(`"${e.said.w}" 한방 단어! 이을 단어가 없어요`); }
+        if (e.said) {
+          this.api.sfx(e.said.kill ? 'boom' : e.said.id === me ? 'good' : 'chat');
+          if (e.said.kill) this.api.toast(`"${e.said.w}" 한방 단어! 이을 단어가 없어요`);
+          else if (e.said.reset) this.api.toast(`${this.api.name(e.said.id)} 님이 새 단어 "${e.said.w}"(으)로 다시 시작!`);
+        }
+        if (e.auto) this.api.toast(`${e.slow ? `${this.api.name(e.slow)} 님이 시간 안에 못 정해서 ` : ''}새 단어 "${e.auto}"(으)로 다시 시작!`);
         if (e.voided) { this.api.toast(`"${e.voided.w}" 무효! ${this.api.name(e.voided.id)} 님 목숨 -1`); this.api.sfx('bad'); }
-        if (e.timeout) this.api.toast(`${this.api.name(e.timeout)} 님 시간 초과! 목숨 -1${e.hint ? ` (예: ${e.hint})` : ''}`);
-        if (v.turn === me && !wasMine) { this.api.sfx('go'); this.focusSoon = true; }
+        if (e.timeout) this.api.toast(`${this.api.name(e.timeout)} 님 시간 초과! 목숨 -1${e.hint ? ` (예: ${e.hint})` : ''}${e.picking ? ` · ${this.api.name(e.picking)} 님이 새 단어를 정해요` : ''}`);
+        if (this.canType() && !wasMine) { this.api.sfx('go'); this.focusSoon = true; }
         this.err('');
         break;
       }
@@ -268,30 +342,36 @@ export default class WordChain {
     const v = this.v, me = this.api.me;
     const playing = v.order.includes(me) && !v.out[me];
     // 사람들
-    this.$('.wc-people').innerHTML = v.order.map((id) => `<span class="wc-p ${v.turn === id && !v.end ? 'turn' : ''} ${v.out[id] ? 'out' : ''}" style="--c:${this.api.color(id)}">
+    const active = v.pick || v.turn;
+    this.$('.wc-people').innerHTML = v.order.map((id) => `<span class="wc-p ${active === id && !v.end ? 'turn' : ''} ${v.out[id] ? 'out' : ''}" style="--c:${this.api.color(id)}">
       <b>${esc(this.api.name(id))}${id === me ? ' (나)' : ''}</b><i>${'♥'.repeat(v.lives[id] || 0)}${'♡'.repeat(LIVES - (v.lives[id] || 0))}</i></span>`).join('');
     // 단어 사슬
     const chain = this.$('.wc-chain');
-    chain.innerHTML = v.chain.map((c, k) => `<span class="wc-w ${c.bad ? 'bad' : ''} ${k === v.chain.length - 1 ? 'last' : ''}" style="--c:${c.id ? this.api.color(c.id) : '#fff'}">${esc(c.w.slice(0, -1))}<u>${esc(c.w.slice(-1))}</u>${c.id ? `<small>${esc(this.api.name(c.id))}</small>` : '<small>시작</small>'}</span>`).join('<i class="wc-arrow">→</i>');
+    chain.innerHTML = v.chain.map((c, k) => `${k ? (c.reset ? '<i class="wc-cut">새로<br>시작</i>' : '<i class="wc-arrow">→</i>') : ''}<span class="wc-w ${c.bad ? 'bad' : ''} ${c.reset ? 'reset' : ''} ${k === v.chain.length - 1 ? 'last' : ''}" style="--c:${c.id ? this.api.color(c.id) : '#fff'}">${esc(c.w.slice(0, -1))}<u>${esc(c.w.slice(-1))}</u><small>${c.id ? esc(this.api.name(c.id)) : '시작'}</small></span>`).join('');
     chain.scrollLeft = chain.scrollWidth;
     // 다음 글자
     const good = v.chain.filter((c) => !c.bad);
     const last = good.length ? good[good.length - 1].w : '';
     const need = last ? starts(last) : [];
-    this.$('.wc-need').innerHTML = v.end ? (v.win ? `<b>${esc(this.api.name(v.win))}</b> 님 승리!` : '끝!') : need.length ? `<span>다음 글자</span>${need.map((c) => `<b>${esc(c)}</b>`).join('<em>또는</em>')}` : '';
+    this.$('.wc-need').innerHTML = v.end ? (v.win ? `<b>${esc(this.api.name(v.win))}</b> 님 승리!` : '끝!')
+      : v.pick ? `<span>${v.pick === me ? '내가 정할' : `${esc(this.api.name(v.pick))} 님이 정하는`}</span><b>새 단어</b>`
+      : need.length ? `<span>다음 글자</span>${need.map((c) => `<b>${esc(c)}</b>`).join('<em>또는</em>')}` : '';
     // 메시지
     let msg;
     if (v.end) msg = '게임 끝!';
     else if (!v.order.length) msg = '곧 시작해요.';
     else if (!playing) msg = v.out[me] ? '탈락했어요. 구경해요.' : '구경하는 중이에요.';
+    else if (v.pick === me) msg = '하트를 깎았어요! 다음 사람이 이어 갈 새 단어를 아무 글자로나 정해요';
+    else if (v.pick) msg = `${this.api.name(v.pick)} 님이 새 시작 단어를 정하는 중…`;
     else if (v.turn === me) msg = '내 차례! 단어를 입력하고 엔터';
     else msg = `${this.api.name(v.turn)} 님 차례예요.`;
     this.$('.wc-msg').textContent = msg;
     // 입력
     const inp = this.$('.wc-form input');
-    const mine = playing && v.turn === me && !v.end;
+    const mine = playing && this.canType();
     inp.disabled = !mine;
-    inp.placeholder = mine ? `${need.join(' / ')}(으)로 시작하는 단어` : v.turn ? `${this.api.name(v.turn)} 님이 생각 중…` : '';
+    inp.placeholder = mine ? (v.pick ? '새 시작 단어 (아무 글자로나, 한방 단어는 안 돼요)' : `${need.join(' / ')}(으)로 시작하는 단어`)
+      : v.pick ? `${this.api.name(v.pick)} 님이 새 단어를 정하는 중…` : v.turn ? `${this.api.name(v.turn)} 님이 생각 중…` : '';
     this.$('.wc-form').classList.toggle('mine', mine);
     if (mine && this.focusSoon) { this.focusSoon = false; setTimeout(() => inp.focus({ preventScroll: true }), 30); }
     this.$('.wc-dict').textContent = v.dict === 'ok' ? '끝투 단어 사전(34만 단어)으로 검사해요' : v.dict === 'loading' ? '끝투 단어 사전을 불러오는 중…' : v.dict === 'off' ? '사전을 못 불러왔어요. 이상한 단어는 "그런 말 없어요!"로 걸러요' : '';

@@ -22,14 +22,27 @@ export function dueum(ch) {
 }
 export const starts = (word) => { const l = word[word.length - 1]; const d = dueum(l); return d === l ? [l] : [l, d]; };
 
-// ===== 끝투(KKuTu) 단어 사전 =====
-// 가나다순으로 정렬된 34만여 단어. 방장만 받아서 검사해요 (한 번 받으면 브라우저가 기억해요).
+// ===== 단어 사전 =====
+// 끝투 단어(어인정 포함) + 표준국어대사전 + 우리말샘 + 위키백과 제목 등 가나다순 60만여 단어.
+// 줄마다 "앞 단어와 겹치는 글자 수 + 나머지"로 줄여 담았어요. 방장만 받아서 검사해요.
+export const DICT_SIZE = '60만';
 let DICT = null, DICT_P = null;
+export function decodeDict(t) {
+  const out = [];
+  let prev = '';
+  for (const line of t.split('\n')) {
+    if (!line) continue;
+    const w = prev.slice(0, line.charCodeAt(0) - 48) + line.slice(1);
+    out.push(w);
+    prev = w;
+  }
+  return out;
+}
 export function loadDict() {
   if (DICT) return Promise.resolve(DICT);
   if (!DICT_P) {
-    DICT_P = fetch('/data/kkutu-ko.txt').then((r) => { if (!r.ok) throw new Error('dict ' + r.status); return r.text(); })
-      .then((t) => { DICT = t.split('\n').filter(Boolean); return DICT; })
+    DICT_P = fetch('/data/words-ko.txt').then((r) => { if (!r.ok) throw new Error('dict ' + r.status); return r.text(); })
+      .then((t) => { DICT = decodeDict(t); return DICT; })
       .catch((e) => { DICT_P = null; throw e; });
   }
   return DICT_P;
@@ -118,7 +131,7 @@ export default class WordChain {
     if (!/^[가-힣]{2,15}$/.test(w)) why = '한글 두 글자 이상으로 써 주세요';
     else if (!ok.includes(w[0])) why = `'${ok.join("' 또는 '")}'(으)로 시작해야 해요`;
     else if (h.used.has(w)) why = '이미 나온 단어예요';
-    else if (this.dict && !inDict(this.dict, w)) why = '끝투 사전에 없는 단어예요';
+    else if (this.dict && !inDict(this.dict, w)) why = '사전에 없는 단어예요';
     let kill = false;
     if (!why && this.dict) {
       // 한방 단어: 다음 사람이 이을 단어가 하나도 없는 단어
@@ -144,7 +157,7 @@ export default class WordChain {
     let why = '';
     if (!/^[가-힣]{2,15}$/.test(w)) why = '한글 두 글자 이상으로 써 주세요';
     else if (h.used.has(w)) why = '이미 나온 단어예요';
-    else if (this.dict && !inDict(this.dict, w)) why = '끝투 사전에 없는 단어예요';
+    else if (this.dict && !inDict(this.dict, w)) why = '사전에 없는 단어예요';
     else if (this.dict && !findNext(this.dict, starts(w), new Set([...h.used, w]), false)) why = '새 시작 단어로는 한방 단어를 쓸 수 없어요';
     if (why) { this.api.eventTo(id, { k: 'reject', w, why }); return; }
     h.used.add(w);
@@ -374,7 +387,7 @@ export default class WordChain {
       : v.pick ? `${this.api.name(v.pick)} 님이 새 단어를 정하는 중…` : v.turn ? `${this.api.name(v.turn)} 님이 생각 중…` : '';
     this.$('.wc-form').classList.toggle('mine', mine);
     if (mine && this.focusSoon) { this.focusSoon = false; setTimeout(() => inp.focus({ preventScroll: true }), 30); }
-    this.$('.wc-dict').textContent = v.dict === 'ok' ? '끝투 단어 사전(34만 단어)으로 검사해요' : v.dict === 'loading' ? '끝투 단어 사전을 불러오는 중…' : v.dict === 'off' ? '사전을 못 불러왔어요. 이상한 단어는 "그런 말 없어요!"로 걸러요' : '';
+    this.$('.wc-dict').textContent = v.dict === 'ok' ? `끝투·국어사전·위키백과 단어 ${DICT_SIZE}개로 검사해요` : v.dict === 'loading' ? '단어 사전을 불러오는 중…' : v.dict === 'off' ? '사전을 못 불러왔어요. 이상한 단어는 "그런 말 없어요!"로 걸러요' : '';
     // 이의 버튼
     const ob = this.$('.wc-obj');
     const o = v.obj;

@@ -1,11 +1,17 @@
-끝말잇기 사전(kkutu-ko.txt) 출처
+끝말잇기 사전(words-ko.txt) 출처
 
-끝말잇기 온라인 게임 "끝투(KKuTu)"의 공개 단어 DB에서 가져왔어요.
-https://github.com/JJoriping/KKuTu  (db.sql 의 kkutu_ko 표)
-끝투 소스와 데이터: GNU General Public License v3.0 (Copyright JJoriping)
+가나다순 60만 3,900단어. 파일 크기를 줄이려고 줄마다 "앞 단어와 겹치는 글자 수(0~9) + 나머지 글자"로 적었어요.
+(예: 기차 다음 줄 "1표" → 기표, "2역" → 기차역)
 
-끝투 기본 끝말잇기 규칙과 같은 기준으로 골랐어요:
- - 한글로만 된 두 글자 이상 단어
- - 끝투가 끝말잇기에 쓰는 품사(type)만
- - 어인정(사용자 추가 단어, flag 2)은 제외
-뜻풀이 등 다른 열은 넣지 않고 단어만 가나다순으로 한 줄에 하나씩 담았어요.
+1. 끝투(KKuTu) 공개 단어 DB — https://github.com/JJoriping/KKuTu (GPL-3.0)
+   끝말잇기에 쓰는 품사 + 어인정(음식·애니·게임 등 주제어)
+2. 국립국어원 표준국어대사전 (2019 XML) — https://github.com/spellcheck-ko/korean-dict-nikl-stdict
+   명사·대명사·수사. CC BY-SA 2.0 KR
+3. 국립국어원 우리말샘 한자어 읽기 — https://github.com/dahlia/gukhanmun (crates/gukhanmun-opendict)
+   CC BY-SA 2.0 KR
+4. 국립국어원 한국어기초사전 명사 — https://github.com/spellcheck-ko/hunspell-dict-ko
+   CC BY-SA 2.0 KR
+5. open-korean-text 명사 사전 (일반 명사, 위키백과 제목, 고유명사 등) — https://github.com/open-korean-text/open-korean-text
+   Apache License 2.0
+
+한글로만 된 2~12글자 단어만 골라 합쳤어요.
